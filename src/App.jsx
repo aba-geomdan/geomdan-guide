@@ -1198,7 +1198,7 @@ const BRANCH_LABEL = { play: "놀이 루틴", skill: "생활 기술", behavior: 
 
 const PLAY_GOALS = [
   "말로 요청하기", "말 알아듣기", "함께 보기", "눈맞춤", "이름 부르면 반응", "따라 하기",
-  "차례 주고받기", "손 놀이", "흉내·가장 놀이", "짝짓기·세기", "몸 놀이",
+  "차례 주고받기", "손 놀이", "흉내 놀이(~하는 척)", "짝짓기·세기", "몸 놀이",
 ];
 
 const SKILL_GROUPS = [
@@ -1506,11 +1506,11 @@ const GOAL_TEXT = {
   "따라 하기": "엄마가 보여 준 동작이나 소리를 {N} 비슷하게 따라 하는 모습이 나오는지 살펴봐 주세요.",
   "차례 주고받기": "‘엄마 차례, {C} 차례’에 맞춰 번갈아 하는 모습이 나오는지 살펴봐 주세요.",
   "손 놀이": "놀잇감을 집고, 넣고, 누르는 손 동작을 {N} 스스로 해 보는 모습이 나오는지 살펴봐 주세요.",
-  "흉내·가장 놀이": "먹는 척, 재우는 척처럼 {N} 흉내 내며 노는 모습이 나오는지 살펴봐 주세요.",
+  "흉내 놀이(~하는 척)": "먹는 척, 재우는 척처럼 {N} 흉내 내며 노는 모습이 나오는지 살펴봐 주세요.",
   "짝짓기·세기": "같은 것끼리 모으거나 ‘하나, 둘’ 함께 세는 모습이 나오는지 살펴봐 주세요.",
   "몸 놀이": "뛰고, 굴리고, 던지는 몸 놀이를 엄마와 즐겁게 이어 가는 모습이 나오는지 살펴봐 주세요.",
 };
-const DEFAULT_GOALS = { 1: ["눈맞춤", "따라 하기"], 2: ["말로 요청하기", "차례 주고받기"], 3: ["말로 요청하기", "흉내·가장 놀이"], 4: ["말로 요청하기", "흉내·가장 놀이"] };
+const DEFAULT_GOALS = { 1: ["눈맞춤", "따라 하기"], 2: ["말로 요청하기", "차례 주고받기"], 3: ["말로 요청하기", "흉내 놀이(~하는 척)"], 4: ["말로 요청하기", "흉내 놀이(~하는 척)"] };
 
 const SUB_DEFAULT = { 기차: "작은 인형", 자동차: "다른 자동차", 블록: "다른 블록", 케이크: "인형", 소꿉놀이: "새 재료", 의사놀이: "인형", 엘리베이터: "인형", "미술/클레이": "모양틀" };
 
@@ -1587,7 +1587,8 @@ function momSong(s, main) {
 }
 
 function localPlay({ call, levels, toys: toys0, goals }, TOY_SCENES) {
-  const toys = (toys0 || []).filter((t, i) => i === 0 || t !== "그네/미끄럼틀");
+  const toysA = (toys0 || []).filter((t, i) => i === 0 || t !== "그네/미끄럼틀");
+  const toys = toysA.includes("그네/미끄럼틀") ? toysA.filter((t) => t !== "풍선") : toysA;
   const lv = Math.min(...(levels && levels.length ? levels : [1]));
   const main = toys[0] || "놀잇감";
   // 장면 속 인형·짝 자리는 늘 원래 짝으로 (두 번째 놀잇감은 준비물과 '바꿔 놀기'에만 쓴다)
@@ -2564,7 +2565,7 @@ const SKILL_POLISH = [
   ["연습하는 동안 낮에는 기저귀 대신 팬티를 입혀 주세요.", "연습하는 동안 집에 있는 낮 시간에는 기저귀 대신 팬티를 입혀 주세요. 외출·낮잠·어린이집은 센터와 함께 정합니다."],
   ["쉬에 피가 비치거나 응가에 피가 묻어 나올 때", "쉬나 응가에 피가 보일 때"],
 ];
-function skillPolish(o, sk) {
+function skillPolish(o, sk, inp) {
   const eat = EAT_SKILLS.includes(sk) || sk === "젓가락질" || (!SKILL_ORDER[sk] && isCustomEat(sk));
   const fix = (v) => {
     if (typeof v === "string") {
@@ -2581,7 +2582,7 @@ function skillPolish(o, sk) {
     if (Array.isArray(r.check) && r.check.includes("혼자 한 동작 수")) r.prepare = r.prepare.concat(["‘혼자 한 동작 수’ 칸에는 엄마 손 없이 아이가 해낸 동작 수를 적어 주세요(예: 순서 중 3개를 혼자 했으면 3). 하루에 여러 번 했으면 가장 잘한 번을 적습니다."]);
     if (sk === "신발 신기") r.prepare = r.prepare.concat(["앉기와 신발 좌우 맞춰 놓기는 처음에 한 번만 하고, ‘찍찍이 떼고 입구 벌리기’부터 ‘찍찍이 붙이기’까지는 한쪽 발씩 같은 순서로 신습니다."]);
     if (sk === "양말 신기") r.prepare = r.prepare.concat(["순서는 한쪽 발 기준입니다. 한쪽을 다 신으면 반대쪽도 같은 순서로 신습니다."]);
-    if (sk === "기저귀 떼기") r.prepare = r.prepare.concat(["응가는 밥 먹고 조금 뒤에 앉히면 성공하기 쉽습니다."]);
+    if (sk === "기저귀 떼기") { const mlS = String((inp && inp.tMeal) || "").trim(); const ml = /^\d{1,3}$/.test(mlS) && Number(mlS) > 0 ? mlS : ""; r.prepare = r.prepare.concat([ml ? `응가는 밥 먹고 ${ml}분쯤 뒤에 앉히면 성공하기 쉽습니다.` : "응가는 밥 먹고 조금 뒤에 앉히면 성공하기 쉽습니다."]); }
     if (sk === "단추 끼우기") r.prepare = r.prepare.concat(["단추는 맨 아래 단추 하나로 연습하시면 됩니다."]);
     if (sk === "장난감 정리") r.prepare = r.prepare.concat(["장난감 집기·넣기는 몇 개를 해도 한 동작으로 셉니다."]);
     if (sk === "윗옷 벗기") r.prepare = r.prepare.map((l) => (l === "필요한 물건을 미리 손 닿는 곳에 꺼내 두세요." ? "목이 넉넉하고 잘 늘어나는 윗옷으로 연습하시면 됩니다." : l));
@@ -2637,7 +2638,7 @@ function buildLib3(inp, ex) {
         order, steps: T3.steps[lv].slice(), steps_ex: s(e.steps_ex), waiting: T3.waiting,
         praise: T3.praise.map(splitArrow), troubles: T3.troubles.map(splitB),
         check: T3.check, first: f1, then: t1, cards: T3.cards,
-      }, sk);
+      }, sk, inp);
     }
     return skillPolish(skillFinal({
       lib: 3, title: s(e.title) || sk || "생활 기술", center: inp.center || "",
@@ -2646,7 +2647,7 @@ function buildLib3(inp, ex) {
       order, steps: toneAll(S.steps[lv]), steps_ex: s(e.steps_ex), waiting: tone(S.waiting),
       praise: toneAll(S.praise).map(splitArrow), troubles: toneAll(S.troubles).map(splitB),
       check: [], first: f1, then: t1, cards: S.cards.slice(),
-    }, inp, lv, sk, t1), sk);
+    }, inp, lv, sk, t1), sk, inp);
   }
   const fn = LIB.behavior[inp.fn] ? inp.fn : "unknown";
   const B = LIB.behavior[fn];
@@ -4206,15 +4207,19 @@ export default function App() {
     });
   }
 
+  // 풍선은 놀이터에서 터지거나 날아가기 쉬워 그네·미끄럼틀과 함께 고를 수 없다
   function toggleToy(n) {
-    setToys((prev) =>
-      prev.includes(n) ? prev.filter((x) => x !== n) : [...prev, n]
-    );
+    setToys((prev) => {
+      if (prev.includes(n)) return prev.filter((x) => x !== n);
+      if (n === "풍선" && prev.includes("그네/미끄럼틀")) return prev;
+      if (n === "그네/미끄럼틀") return [...prev.filter((x) => x !== "풍선"), n];
+      return [...prev, n];
+    });
   }
 
   function addCustomToy() {
     const t = customToy.trim();
-    if (t && !toys.includes(t)) setToys((prev) => [...prev, t]);
+    if (t && !toys.includes(t)) toggleToy(t);
     setCustomToy("");
   }
 
@@ -4756,7 +4761,7 @@ goals는 위 ESDM 커리큘럼 영역(${
     }
     if (branch === "skill") {
       const sk = (skill === "__custom" ? customSkill : skill).trim();
-      const toilet = TOILET[sk] ? { tSit: tSit.trim(), tRetry: tRetry.trim(), tMeal: sk === "대변 가리기" ? tMeal.trim() : "", tDiaper, tPraiseSit } : {};
+      const toilet = TOILET[sk] ? { tSit: tSit.trim(), tRetry: tRetry.trim(), tMeal: sk === "대변 가리기" || sk === "기저귀 떼기" ? tMeal.trim() : "", tDiaper: skillLevel === "high" && tDiaper === "diaper" ? "" : tDiaper, tPraiseSit } : {};
       return { ...meta, branch, call, given, center: centerNote.trim(), likes: likes.trim(), skill: sk, level: skillLevel, ...(skill === "__custom" ? { customOrder: customOrder.trim() } : {}), ...toilet };
     }
     const b = BEHAVIORS.find((x) => x.id === beh);
@@ -4944,7 +4949,8 @@ goals는 위 ESDM 커리큘럼 영역(${
   function openSavedPlan(p) {
     const nm = (p.plan && p.plan._child && p.plan._child.name) || "";
     if (p.plan && p.plan.v === 2) {
-      setResult(p.plan);
+      // 예전 목표 이름('흉내·가장 놀이')으로 저장된 자료도 새 이름으로 연다
+      setResult(JSON.parse(JSON.stringify(p.plan).split("흉내·가장 놀이").join("흉내 놀이(~하는 척)")));
       setBranch(p.plan.branch || "play");
     } else {
       // 예전 함께놀이 계획 → 새 모양으로 바꿔 보여 줌
@@ -5279,14 +5285,18 @@ goals는 위 ESDM 커리큘럼 영역(${
                 <div style={styles.chips}>
                   {TOYS.map((t) => {
                     const on = toys.includes(t.n);
+                    const blocked = !on && t.n === "풍선" && toys.includes("그네/미끄럼틀");
                     return (
-                      <button key={t.n} onClick={() => toggleToy(t.n)} style={chipS(on)} aria-pressed={on}>
+                      <button key={t.n} onClick={() => toggleToy(t.n)} style={blocked ? { ...chipS(false), color: C.sub, borderStyle: "dashed", cursor: "not-allowed" } : chipS(on)} aria-pressed={on} aria-disabled={blocked}>
                         <span style={{ marginRight: 3 }}>{t.e}</span>
                         {t.n}
                       </button>
                     );
                   })}
                 </div>
+                {toys.includes("그네/미끄럼틀") && (
+                  <div style={{ fontSize: 11, color: C.sub, marginTop: 4 }}>풍선은 놀이터에서 터지거나 날아가기 쉬워 그네·미끄럼틀과 함께 고를 수 없습니다.</div>
+                )}
                 <div style={styles.addRow}>
                   <input
                     style={styles.addInput}
@@ -5356,7 +5366,7 @@ goals는 위 ESDM 커리큘럼 영역(${
                     {[
                       ["변기에 앉아 있는 시간", tSit, setTSit, "분"],
                       ["안 나오면 다시 데려가기", tRetry, setTRetry, "분 뒤"],
-                      ...(skill === "대변 가리기" ? [["밥 먹고 앉히기", tMeal, setTMeal, "분 뒤"]] : []),
+                      ...(skill === "대변 가리기" || skill === "기저귀 떼기" ? [["밥 먹고 앉히기", tMeal, setTMeal, "분 뒤"]] : []),
                     ].map(([lab, val, set, unit]) => (
                       <label key={lab} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, marginTop: 4, color: C.ink }}>
                         <span style={{ flex: 1 }}>{lab}</span>
@@ -5366,10 +5376,16 @@ goals는 위 ESDM 커리큘럼 영역(${
                     ))}
                     <div style={{ fontSize: 12.5, marginTop: 8, color: C.ink }}>낮 동안</div>
                     <div style={styles.chips}>
-                      {[["pants", "팬티 입히기"], ["diaper", "기저귀 그대로"], ["", "정하지 않음"]].map(([v, lab]) => (
-                        <button key={lab} onClick={() => setTDiaper(v)} style={chipS(tDiaper === v)} aria-pressed={tDiaper === v}>{lab}</button>
-                      ))}
+                      {[["pants", "팬티 입히기"], ["diaper", "기저귀 그대로"], ["", "정하지 않음"]].map(([v, lab]) => {
+                        const blocked = v === "diaper" && skillLevel === "high";
+                        return (
+                          <button key={lab} onClick={() => !blocked && setTDiaper(v)} style={blocked ? { ...chipS(false), color: C.sub, borderStyle: "dashed", cursor: "not-allowed" } : chipS(tDiaper === v)} aria-pressed={tDiaper === v} aria-disabled={blocked}>{lab}</button>
+                        );
+                      })}
                     </div>
+                    {skillLevel === "high" && (
+                      <div style={{ fontSize: 11, color: C.sub, marginTop: 4 }}>높은 단계는 아이가 먼저 알리는 단계라 ‘기저귀 그대로’는 고를 수 없습니다. 이미 골라 두었으면 ‘정하지 않음’으로 바뀝니다.</div>
+                    )}
                     <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12.5, marginTop: 8, color: C.ink }}>
                       <input type="checkbox" checked={tPraiseSit} onChange={(e) => setTPraiseSit(e.target.checked)} />
                       나오지 않아도 앉아 있으면 칭찬하기
@@ -5383,7 +5399,7 @@ goals는 위 ESDM 커리큘럼 영역(${
                   {LEVEL3.map((L) => {
                     const on = skillLevel === L.id;
                     return (
-                      <button key={L.id} onClick={() => setSkillLevel(L.id)} style={cardS(on)} aria-pressed={on}>
+                      <button key={L.id} onClick={() => { setSkillLevel(L.id); if (L.id === "high" && tDiaper === "diaper") setTDiaper(""); }} style={cardS(on)} aria-pressed={on}>
                         <div style={{ fontSize: 13, fontWeight: 800, color: on ? TH.dark : C.ink }}>{L.label}</div>
                         <div style={{ fontSize: 10.5, color: C.sub, marginTop: 1 }}>{LEVEL3_HINT.skill[L.id]}</div>
                       </button>
