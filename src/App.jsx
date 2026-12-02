@@ -3981,7 +3981,7 @@ export default function App() {
   const [domains, setDomains] = useState([]);
   const [childName, setChildName] = useState("");
   const [birthDate, setBirthDate] = useState(""); // YYYY-MM-DD
-  const [abaLink] = useState(() => readAbaLink()); // ★ [통합본 연결] 넘겨받은 아이
+  const [abaLink, setAbaLink] = useState(() => readAbaLink()); // ★ [통합본 연결] 넘겨받은 아이
   const abaFilledRef = useRef(false);
   // 생년월일 → 월령(개월) 자동 계산
   const childAge = (() => {
@@ -4049,9 +4049,10 @@ export default function App() {
     try { document.title = "가정 자료"; } catch (e) {}
   }, []);
 
-  // ★ [통합본 연결] 관리자로 로그인된 뒤 한 번만, 비어 있는 이름·생년월일 칸을 채운다 (이미 적힌 칸은 건드리지 않음)
+  // ★ [통합본 연결] 로그인된 뒤 한 번만, 비어 있는 이름·생년월일 칸을 채운다 (이미 적힌 칸은 건드리지 않음)
+  //   2026-12: 원장님이 가정 자료를 켜 준 선생님도 통합본에서 열면 채워지게 (원장님 전용 조건 뺌)
   useEffect(() => {
-    if (!me || me.role !== "admin" || !abaLink || abaFilledRef.current) return;
+    if (!me || !abaLink || abaFilledRef.current) return;
     abaFilledRef.current = true;
     if (abaLink.name) setChildName((v) => (v && v.trim() ? v : abaLink.name));
     if (abaLink.birth) setBirthDate((v) => (v ? v : abaLink.birth));
@@ -4190,6 +4191,9 @@ export default function App() {
   }
 
   async function logout() {
+    // ★ [통합본 연결] 로그아웃하면 넘겨받은 아이 연결도 끊는다 (같은 창에서 다른 사람이 로그인해 저장해도 그 아이에 붙지 않게)
+    try { sessionStorage.removeItem(ABA_LINK_KEY); } catch (e) {}
+    setAbaLink(null);
     setMe(null);
     setResult(null);
     setMyPlans([]);
@@ -4919,8 +4923,8 @@ goals는 위 ESDM 커리큘럼 영역(${
         toys: isPlay ? result.input?.toys || toys : [],
         domains: [BRANCH_LABEL[result.branch] || "놀이 루틴"],
         plan: { ...result, _child: { name: childName, birthDate } },
-        // ★ [통합본 연결] 원장님이 통합본에서 연 아이 그대로일 때만 (이름을 다른 아이로 바꿨으면 연결하지 않음)
-        childId: me && me.role === "admin" && abaLink && abaLink.name && childName.trim() === abaLink.name.trim() ? abaLink.cid : undefined,
+        // ★ [통합본 연결] 통합본에서 연 아이 그대로일 때만 (이름을 다른 아이로 바꿨으면 연결하지 않음) — 2026-12 선생님도
+        childId: me && abaLink && abaLink.name && childName.trim() === abaLink.name.trim() ? abaLink.cid : undefined,
       });
       if (res.error) {
         setError("저장에 실패했습니다.");
@@ -5183,6 +5187,7 @@ goals는 위 ESDM 커리큘럼 영역(${
           gridTemplateColumns: isMobile ? "1fr" : "360px 1fr",
         }}
       >
+        {showGuide && <ManualModal onClose={() => setShowGuide(false)} />}
         {/* 좌측 패널 */}
         <aside style={styles.left}>
           <div style={styles.brandRow}>
@@ -5200,7 +5205,10 @@ goals는 위 ESDM 커리큘럼 영역(${
               {me.name}
               {me.role === "admin" && <span style={styles.adminTag}>관리자</span>}
             </span>
-            <span style={{ display: "flex", gap: 6 }}>
+            <span style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
+              <button style={{ ...styles.miniBtn, color: "#D4728A" }} onClick={() => setShowGuide(true)}>
+                📖 사용설명서
+              </button>
               {me.role === "admin" && (
                 <button
                   style={styles.miniBtn}
@@ -5843,7 +5851,7 @@ function ManualModal({ onClose }) {
           "아이에게 맞게 바꿀 곳은 ‘고치기’를 눌러 직접 고쳐 주세요.",
         ])}
         {sec("5. 엄마용으로 확인", ["엄마용에는 어머님께 나갈 내용만, 선생님용에는 설명이 함께 보여요.", "원장님 허락 후 보내 주세요."])}
-        {sec("6. 복사·인쇄·저장", ["카톡용으로 복사하거나 인쇄·PDF로 보내고, 저장하면 목록에서 다시 볼 수 있어요.", "계정(이메일·비밀번호)은 관리자(원장님)에게 문의해 주세요."])}
+        {sec("6. 복사·인쇄·저장", ["카톡용으로 복사하거나 인쇄·PDF로 보내고, 저장하면 목록에서 다시 볼 수 있어요.", "통합본에서 아이를 고른 뒤 ‘이 아이 자료’의 가정 자료로 열면 이름·생년월일이 채워지고, 저장한 자료가 그 아이의 ‘연결된 자료’에 모여요.", "계정(이메일·비밀번호)은 관리자(원장님)에게 문의해 주세요."])}
         <div style={{ marginTop: 8, paddingTop: 14, borderTop: "1px solid #eee", fontSize: 11, color: "#999", textAlign: "center" }}>© 검단ABA언어행동연구소 (민다혜). All rights reserved.</div>
       </div>
     </div>
