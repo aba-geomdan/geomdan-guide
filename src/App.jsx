@@ -1821,6 +1821,18 @@ const PLAY_POLISH = [
   ["인형이나 동물 작은 인형", "사람 인형이나 동물 인형"],
   ['시간 지연. "불까?" 후 기다려', "시간 지연. 불기 직전에 멈추고 3~5초 기다려"],
 ];
+const GOAL_PRACTICE = {
+  "말 알아듣기": ["놀잇감을 건네기 전에 ‘엄마 줘’, ‘여기 넣어’처럼 짧게 말하고, 손짓 없이 3~5초 기다려 주세요. 하지 않으면 손으로 가리키며 한 번 더 말해 줍니다.", "엄마 말만 듣고 놀잇감을 건네거나 따라 움직이면"],
+  "함께 보기": ["놀이 중에 조금 떨어진 놀잇감을 가리키며 ‘어? 저기 봐!’ 하고, {N} 그쪽을 보면 바로 가져와 함께 놀아 주세요.", "엄마가 가리키는 곳을 보거나, 놀잇감을 들어 엄마에게 보여 주면"],
+  "눈맞춤": ["놀잇감을 엄마 눈 옆에 들고 잠깐 기다렸다가, 엄마 얼굴을 보면 바로 건네주세요.", "놀잇감을 받기 전이나 놀이가 멈췄을 때 엄마 얼굴을 보면"],
+  "이름 부르면 반응": ["{N} 놀고 있을 때 조금 떨어져서 이름을 한 번 부르고, 쳐다보면 바로 놀잇감을 건네거나 신나는 동작을 보여 주세요. 쳐다보지 않으면 다가가 어깨를 살짝 두드리며 한 번 더 불러 줍니다.", "이름을 부르는 소리에 고개를 돌리거나 다가오면"],
+  "따라 하기": ["놀잇감으로 두드리기·굴리기 같은 쉬운 동작을 하나 보여 주고 ‘엄마처럼!’ 하고 기다려 주세요. 비슷하게만 해도 바로 신나게 반응해 줍니다.", "엄마가 보여 준 동작이나 소리를 비슷하게 따라 하면"],
+  "차례 주고받기": ["‘엄마 차례’ 하고 한 번 한 뒤 ‘{C} 차례’ 하며 놀잇감을 넘겨주세요. 아이 차례가 끝나면 손을 내밀어 다시 받아 줍니다.", "자기 차례를 기다리거나, 놀잇감을 엄마에게 넘겨주면"],
+  "손 놀이": ["넣기·꺼내기·누르기처럼 손으로 하는 동작을 하나 정해 엄마가 먼저 보여 주고, 놀잇감을 아이 손 앞에 놓아 주세요.", "놀잇감을 스스로 집고, 넣고, 누르면"],
+  "흉내 놀이(~하는 척)": ["놀잇감에 맞는 하는 척 놀이 하나(예: 자동차 기름 넣는 척, 인형 재우는 척)를 보여 주고 ‘{C}도 해 볼까?’ 하며 건네주세요.", "놀잇감으로 하는 척 놀이를 따라 하거나 먼저 해 보면"],
+  "짝짓기·세기": ["정리할 때 같은 색끼리 모으거나, 바구니에 넣으며 ‘하나, 둘’ 함께 세어 주세요.", "같은 것끼리 모으거나 엄마와 함께 수를 세면"],
+  "몸 놀이": ["놀잇감을 조금 떨어진 곳에 두고 ‘가지러 가자!’ 하며 기어가기·걸어가기로 함께 가져와 주세요.", "몸 놀이를 더 하자고 엄마 손을 끌거나 다시 해 달라고 알리면"],
+};
 function playPolish(d, inp) {
   const fix = (v) => {
     if (typeof v === "string") { let t = v; PLAY_POLISH.forEach(([a, b]) => { if (b != null) t = typeof a === "string" ? t.split(a).join(b) : t.replace(a, b); }); return t; }
@@ -1883,6 +1895,44 @@ function playPolish(d, inp) {
   }
   // 자동차 정리 장면: 바구니에 넣으므로 메모도 바구니로
   (out.scenes || []).forEach((sc) => { if (/주차장으로 쏙/.test(sc.parent || "") && sc.teacher) sc.teacher = sc.teacher.replace("상자를 가리키며", "바구니를 가리키며"); });
+  // 목표마다 함께 놀기 한 줄·좋은 신호 한 줄 (2026-12-04 원장 승인). '말로 요청하기'는 본 놀이가 이미 요청 중심이라 더하지 않는다.
+  //   그네·미끄럼틀은 놀잇감을 쥐고 건네는 놀이가 아니라서 더하지 않는다.
+  if (((inp && inp.toys) || [])[0] !== "그네/미끄럼틀") {
+    const callG = String((inp && inp.call) || "아이");
+    const NG = ga(callG);
+    const gx = (t) => t.split("{N}").join(NG).split("{C}").join(callG);
+    const sigs = [];
+    const base = (out.scenes || []).slice();
+    // 원래 놀이 순서에 이미 같은 활동이 있으면 장면은 더하지 않고 좋은 신호만 더한다 (예: 기차 '○○ 차례', 악기 '따라 치기')
+    const already = (lab) => base.some((sc) => (lab === "차례 주고받기" && /차례/.test(String(sc.label || "") + String(sc.parent || ""))) || (lab === "따라 하기" && /따라 (하|치|불|부르)/.test(String(sc.label || "") + String(sc.parent || ""))));
+    (out.goals || []).forEach((g) => {
+      const gp = GOAL_PRACTICE[g && g.label];
+      if (!gp) return;
+      if (!already(g.label)) out.scenes = (out.scenes || []).concat([{ label: String(g.label).replace(/\(~?하는 척\)/, "").trim(), parent: gx(gp[0]), teacher: "" }]);
+      sigs.push(gx(gp[1]));
+    });
+    // 좋은 신호: 목표 신호를 한 문장으로 잇고, 단계별 줄은 '그것도 좋은 신호입니다'로 받아 같은 끝맺음이 되풀이되지 않게
+    if (sigs.length) {
+      const lvLine = typeof out.watch === "string" ? out.watch.trim() : "";
+      const lvRest = lvLine.startsWith(NG + " ") && lvLine.endsWith("잘 되고 있는 것입니다.") ? lvLine.slice(NG.length + 1).replace(/잘 되고 있는 것입니다\.$/, "그것도 좋은 신호입니다.") : lvLine;
+      out.watch = `${NG} ${sigs.join(", 또 ")} 잘 되고 있는 것입니다.` + (lvRest ? " " + lvRest : "");
+    }
+  }
+  // 한 문장이 너무 긴 곳을 끊는다 (뜻은 그대로) — 2026-12-04 원장 승인. 다른 고침이 다 끝난 뒤 맨 마지막에 한다.
+  const cut = (t) => {
+    if (typeof t !== "string") return t;
+    return t
+      // 이럴 땐 이렇게(혼자서만 놀 때): '거기에 적힌'을 두 번 말하지 않고 한 번에
+      .replace(/‘(집에서|평소에) 이어 가기’처럼 3~5초 기다려 주시고, 아이가 거기에 적힌 대로 알리면 [^.]*?들려준 뒤 [^.]*?\./g, "3~5초 기다려 주세요. 그다음은 ‘$1 이어 가기’에 적힌 그대로 하시면 됩니다.")
+      // 함께 놀기: '기다리고/기다렸다가, ~ 주고, 그렇지 않으면 ~' → 세 문장
+      .replace(/3~5초 기다리고, /g, "3~5초 기다립니다. ")
+      .replace(/3~5초 기다렸다가, 아이가 /g, "3~5초 기다립니다. 아이가 ")
+      .replace(/바로 (다시 굴려|불어|밀어) 주고, (따라 하지 않으면|그렇지 않으면) /g, "바로 $1 줍니다. $2 ")
+      // 울거나 짜증 낼 때
+      .replace("놀이를 더 이어 가지 않고, 놀이 중이었다면 잠잠해진 뒤 잠깐 쉬었다가 놀이를 다시 이어 가고, 다음 차례부터 ", "놀이를 더 이어 가지 않습니다. 놀이 중이었다면 잠잠해진 뒤 잠깐 쉬었다가 다시 이어 가고, 다음 차례부터는 ");
+  };
+  const cutAll = (v) => (typeof v === "string" ? cut(v) : Array.isArray(v) ? v.map(cutAll) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, cutAll(x)])) : v);
+  Object.assign(out, cutAll(out));
   return out;
 }
 
@@ -2064,7 +2114,8 @@ function toText(r, view) {
   }
   if (T && d.teacher_note) { sec("선생님용 메모"); L.push(d.teacher_note); }
   L.push("");
-  L.push("※ 이 자료는 집에서 쓰는 방법입니다. 학교·유치원·어린이집에서 함께 하려면 어머님과 의논한 뒤 센터가 그곳 선생님과 함께 정합니다. 궁금하신 점은 센터로 연락 주세요.");
+  L.push("궁금한 점은 담당 선생님께 편하게 물어봐 주세요.");
+  L.push("※ 집에서 쓰는 방법입니다. 학교·유치원·어린이집에서도 하려면 먼저 말씀해 주시면, 센터가 그곳 선생님과 함께 정합니다.");
   L.push("© 검단ABA언어행동연구소 · 민다혜(BCBA) — 무단 복제·배포·재판매 금지");
   return L.join("\n").replace(/\n{3,}/g, "\n\n");
 }
@@ -2548,7 +2599,7 @@ function skillFinal(d, inp, lv, sk, t1) {
 const SKILL_POLISH = [
   ["칭찬을 줄이는 때는 센터와 함께 정합니다.", "칭찬은 지금처럼 이어 가시고, 칭찬을 줄이는 때는 센터와 함께 정합니다."],
   ["소변 보기", "소변보기"], ["대변 보기", "대변보기"],
-  ["도와주는 손을 조금씩 줄여, 손 대신 손가락으로 가리키기나 말로 알려 주기로 바꿔 갑니다. 줄이는 때는 센터와 함께 정합니다.", "도와주는 손은 조금씩 줄여 손가락으로 가리키기나 말로 알려 주기로 바꿔 갈 수 있는데, 줄이는 때는 센터와 함께 정하고 그전까지는 2번처럼 하시면 됩니다."],
+  ["도와주는 손을 조금씩 줄여, 손 대신 손가락으로 가리키기나 말로 알려 주기로 바꿔 갑니다. 줄이는 때는 센터와 함께 정합니다.", "도와주는 손은 조금씩 줄여 손가락으로 가리키기나 말로 알려 주기로 바꿔 갈 수 있는데, 줄이는 때는 센터와 함께 정하고 그전까지는 둘째처럼 하시면 됩니다."],
   ["정해 둔 때에 데려가기는 조금씩 줄이고 아이가 알리기를 기다립니다. 줄이는 때는 센터와 함께 정합니다.", "정해 둔 때에 데려가기를 조금씩 줄여 아이가 알리기를 기다릴 수 있는데, 줄이는 때는 센터와 함께 정하고 그전까지는 정해 둔 때를 지키시면 됩니다."],
   ["성공이 늘면 화장실 가는 사이 시간을 조금씩 늘립니다. 늘리는 때는 센터와 함께 정합니다.", "성공이 늘면 화장실 가는 사이 시간을 조금씩 늘려 갈 수 있는데, 늘리는 때는 센터와 함께 정합니다."],
   ["어린이집이나 마트에서도 같은 말과 카드를 쓰게 하시는 편이 좋습니다.", "어린이집이나 마트에서도 아이가 같은 말과 카드로 알릴 수 있게 하시는 편이 좋습니다. 어린이집 선생님께도 같은 말을 알려 드리고 카드를 함께 보내 드리면 됩니다."],
@@ -2596,12 +2647,12 @@ function skillPolish(o, sk, inp) {
   const MUST = /^(화장실 뒤처리|양치|머리 감기·목욕|목욕|세수|손 씻기|코 풀기|잠자리 준비|외출 준비|신발 신기|양말 신기|지퍼 올리기)$/.test(sk);
   const lvHigh = Array.isArray(r.steps) && r.steps.some((l) => typeof l === "string" && l.startsWith("아이가 처음부터 스스로 시작하게"));
   if (MUST && lvHigh && Array.isArray(r.troubles)) r.troubles = r.troubles.map((t) => {
-    const f = (x) => (typeof x === "string" ? x.replace("억지로 시키지 말고, 아주 작은 한 부분만 아이가 하게 하고, 나머지는 엄마가 말없이 마무리하시면 됩니다. 아이가 손을 빼면 잡지 않습니다.", `억지로 시키지 말고, 2번처럼 알려 주어도 하지 않으면 그 동작을 엄마가 먼저 해 보이며 다시 권해 주세요. 아이가 하면 바로 알아봐 주세요. ${/^(신발 신기|양말 신기|지퍼 올리기|외출 준비)$/.test(sk) ? "엄마가 해 보여도 하지 않을 때 시간이 남아 있으면 곁에서 잠깐 기다렸다가 다시 해 보여 주시고, 곧 나가야 하면" : "엄마가 해 보여도 하지 않으면"} 아주 작은 한 부분을 아이가 하게 한 뒤 나머지를 엄마가 말없이 마무리하시면 됩니다. 아이가 손을 빼면 잡지 않습니다.`) : x);
+    const f = (x) => (typeof x === "string" ? x.replace("억지로 시키지 말고, 아주 작은 한 부분만 아이가 하게 하고, 나머지는 엄마가 말없이 마무리하시면 됩니다. 아이가 손을 빼면 잡지 않습니다.", `억지로 시키지 말고, 둘째처럼 알려 주어도 하지 않으면 그 동작을 엄마가 먼저 해 보이며 다시 권해 주세요. 아이가 하면 바로 알아봐 주세요. ${/^(신발 신기|양말 신기|지퍼 올리기|외출 준비)$/.test(sk) ? "엄마가 해 보여도 하지 않을 때 시간이 남아 있으면 곁에서 잠깐 기다렸다가 다시 해 보여 주시고, 곧 나가야 하면" : "엄마가 해 보여도 하지 않으면"} 아주 작은 한 부분을 아이가 하게 한 뒤 나머지를 엄마가 말없이 마무리하시면 됩니다. 아이가 손을 빼면 잡지 않습니다.`) : x);
     return t && typeof t === "object" ? Object.fromEntries(Object.entries(t).map(([k, v]) => [k, f(v)])) : f(t);
   });
   if (!MUST && Array.isArray(r.troubles)) r.troubles = r.troubles.map((t) => {
     const f = (x) => (typeof x === "string" ? x
-      .replace("억지로 시키지 말고, 아주 작은 한 부분만 아이가 하게 하고, 나머지는 엄마가 말없이 마무리하시면 됩니다. 아이가 손을 빼면 잡지 않습니다.", (lvHigh ? "억지로 시키지 말고, 2번처럼 알려 주어도 하지 않으면 그 동작을 엄마가 먼저 해 보이며 다시 권해 주세요." : "억지로 시키지 말고, 그 동작을 엄마가 먼저 해 보이며 다시 권해 주세요.") + " 아이가 하면 바로 알아봐 주시고, 손을 빼면 잡지 않습니다.")
+      .replace("억지로 시키지 말고, 아주 작은 한 부분만 아이가 하게 하고, 나머지는 엄마가 말없이 마무리하시면 됩니다. 아이가 손을 빼면 잡지 않습니다.", (lvHigh ? "억지로 시키지 말고, 둘째처럼 알려 주어도 하지 않으면 그 동작을 엄마가 먼저 해 보이며 다시 권해 주세요." : "억지로 시키지 말고, 그 동작을 엄마가 먼저 해 보이며 다시 권해 주세요.") + " 아이가 하면 바로 알아봐 주시고, 손을 빼면 잡지 않습니다.")
       .replace("잠잠해지면 아주 쉬운 한 동작만 아이가 하게 하고, 나머지는 엄마가 말없이 마무리합니다.", "잠잠해지면 울기 전에 하던 그 동작을 엄마가 먼저 해 보이며 다시 권하고, 아이가 하면 바로 알아봐 주시면 됩니다. 손을 잡아 억지로 시키지는 않습니다.") : x);
     return t && typeof t === "object" ? Object.fromEntries(Object.entries(t).map(([k, v]) => [k, f(v)])) : f(t);
   });
@@ -3075,7 +3126,7 @@ function toText3(r, view) {
     sec("준비"); list(d.prepare); ex(d.prepare_ex);
     sec("단계별로 돕기");
     if ((d.order || []).length) L.push(`순서: ${d.order.join(" → ")}`);
-    (d.steps || []).forEach((s, i) => L.push(`${i + 1}. ${s}`)); ex(d.steps_ex);
+    (d.steps || []).forEach((s, i) => L.push(`${["첫째", "둘째", "셋째", "넷째", "다섯째", "여섯째"][i] ? ["첫째", "둘째", "셋째", "넷째", "다섯째", "여섯째"][i] + ":" : i + 1 + "."} ${s}`)); ex(d.steps_ex);
     if (d.waiting) L.push(`기다리기: ${d.waiting}`);
     sec("칭찬은 이때"); pairs(d.praise);
     sec("이럴 땐 이렇게"); pairs(d.troubles);
@@ -3102,7 +3153,8 @@ function toText3(r, view) {
   if (ev && r.branch !== "play" && T) { sec("근거 (선생님용)"); L.push(ev.teacher); }
   if ((d.cards || []).length && /카드/.test(L.join("\n"))) { L.push(""); L.push("※ 글에 나오는 카드는 인쇄본에 있는 카드나 센터에서 드리는 카드를 써 주세요."); }
   L.push("");
-  L.push("※ 이 자료는 집에서 쓰는 방법입니다. 학교·유치원·어린이집에서 함께 하려면 어머님과 의논한 뒤 센터가 그곳 선생님과 함께 정합니다. 궁금하신 점은 센터로 연락 주세요.");
+  L.push("궁금한 점은 담당 선생님께 편하게 물어봐 주세요.");
+  L.push("※ 집에서 쓰는 방법입니다. 학교·유치원·어린이집에서도 하려면 먼저 말씀해 주시면, 센터가 그곳 선생님과 함께 정합니다.");
   L.push("© 검단ABA언어행동연구소 · 민다혜(BCBA) — 무단 복제·배포·재판매 금지");
   return L.join("\n").replace(/\n{3,}/g, "\n\n");
 }
@@ -4952,10 +5004,40 @@ goals는 위 ESDM 커리큘럼 영역(${
   }
   function openSavedPlan(p) {
     const nm = (p.plan && p.plan._child && p.plan._child.name) || "";
-    if (p.plan && p.plan.v === 2) {
+    if (p.plan && (p.plan.v === 2 || p.plan.v === 3)) {
       // 예전 목표 이름('흉내·가장 놀이')으로 저장된 자료도 새 이름으로 연다
-      setResult(JSON.parse(JSON.stringify(p.plan).split("흉내·가장 놀이").join("흉내 놀이(~하는 척)")));
+      // 생활 기술·행동 대처(v3)도 저장한 모양 그대로 연다 (예전엔 놀이로 잘못 바꿔 열었음). 예전 글의 '2번처럼'은 '둘째처럼'으로 — 2026-12-04
+      const plan2 = JSON.parse(JSON.stringify(p.plan).split("흉내·가장 놀이").join("흉내 놀이(~하는 척)").split("2번처럼").join("둘째처럼"));
+      setResult(plan2);
       setBranch(p.plan.branch || "play");
+      // 다시 만들기를 눌러도 저장한 자료와 같은 값으로 만들어지게 왼쪽 입력 칸도 되돌린다 (2026-12-04)
+      const I = plan2.input || {};
+      if (typeof I.likes === "string") setLikes(I.likes);
+      if (typeof I.center === "string") setCenterNote(I.center);
+      if (p.plan.branch === "play" && Array.isArray(I.goals)) setPlayGoals(I.goals.slice());
+      if (p.plan.branch === "skill" && I.skill) {
+        const known = SKILL_GROUPS.some((g) => g.items.includes(I.skill));
+        setSkill(known ? I.skill : "__custom");
+        if (!known) { setCustomSkill(I.skill); setCustomOrder(I.customOrder || ""); }
+        if (I.level) setSkillLevel(I.level);
+        // 배변 칸: 저장본에 없으면 비운다 (다른 아이 값이 남지 않게)
+        setTSit(typeof I.tSit === "string" ? I.tSit : "");
+        setTRetry(typeof I.tRetry === "string" ? I.tRetry : "");
+        setTMeal(typeof I.tMeal === "string" ? I.tMeal : "");
+        setTDiaper(typeof I.tDiaper === "string" ? I.tDiaper : "");
+        setTPraiseSit(typeof I.tPraiseSit === "boolean" ? I.tPraiseSit : false);
+      }
+      if (p.plan.branch === "behavior" && I.behavior) {
+        const b = BEHAVIORS.find((x) => x.label === I.behavior);
+        setBeh(b ? b.id : "__custom");
+        if (!b) { setCustomBeh(I.behavior); setCustomDanger(!!I.danger); }
+        setFn(I.fn || "");
+        setSituation(I.situation || "");
+        setAfterText(I.after || "");
+        setComm(I.comm || "");
+        if (I.level) setBehLevel(I.level);
+        setAltText(I.alt || "");
+      }
     } else {
       // 예전 함께놀이 계획 → 새 모양으로 바꿔 보여 줌
       setResult({
@@ -4967,6 +5049,8 @@ goals는 위 ESDM 커리큘럼 영역(${
     }
     setAiNote("");
     setView("mom");
+    setEditing(false);
+    setError("");
     if (p.levels && p.levels.length) setLevels(p.levels);
     if (p.toys && p.toys.length) setToys(p.toys);
     if (p.plan && p.plan._child) {
@@ -5058,14 +5142,23 @@ goals는 위 ESDM 커리큘럼 영역(${
     const clone = outRef.current.cloneNode(true);
     clone.querySelectorAll(".pdf-ainote, .no-print").forEach((el) => el.remove());
     clone.querySelectorAll("[contenteditable]").forEach((el) => { el.removeAttribute("contenteditable"); el.removeAttribute("style"); });
+    // 고치기 중에 인쇄해도 제공일은 달력 칸이 아니라 '2026. 12. 4.' 글자로 나오게
+    clone.querySelectorAll('input[type="date"]').forEach((el) => {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(el.value || el.getAttribute("value") || "");
+      el.replaceWith(document.createTextNode(m ? `${+m[1]}. ${+m[2]}. ${+m[3]}.` : ""));
+    });
     const html = clone.innerHTML;
+    // PDF 파일 이름: [갈래] 제목 · 아이 이름 (파일 이름에 쓸 수 없는 글자는 뺌)
+    const escT = (t) => String(t || "").replace(/[\\/:*?"<>|]/g, " ").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\s+/g, " ").trim();
+    const kidName = result.input && result.input.call && result.input.call !== "아이" ? String(result.input.call).trim() : "";
+    const pdfTitle = escT(`[${BRANCH_LABEL[result.branch] || "가정 자료"}] ${(result.data && result.data.title) || ""}${kidName ? " · " + kidName : ""}`) || "가정 자료";
     const w = window.open("", "_blank");
     if (!w) {
       setError("팝업이 차단되어 있어요. 팝업을 허용한 뒤 다시 시도해 주세요.");
       return;
     }
     w.document.write(`<!doctype html><html><head><meta charset="utf-8">
-<title>가정 자료</title>
+<title>${pdfTitle}</title>
 <style>
   *{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;word-break:keep-all;}
   @page{size:A4 portrait;margin:22mm 14mm 20mm 14mm;@top-center{content:"검단ABA언어행동연구소";font-family:'Pretendard','Malgun Gothic',sans-serif;font-size:8.5pt;color:#D4728A;font-weight:600;letter-spacing:0.5px}@bottom-center{content:"© 검단ABA언어행동연구소 · 민다혜(BCBA) — 무단 복제·배포·재판매 금지";font-family:'Pretendard','Malgun Gothic',sans-serif;font-size:6.5pt;color:#bbb;letter-spacing:0.2px}@bottom-right{content:"Page " counter(page) " / " counter(pages);font-family:'Pretendard','Malgun Gothic',sans-serif;font-size:7.5pt;color:#999}}
@@ -5748,7 +5841,7 @@ const hs = {
   secHead: { display: "flex", alignItems: "center", gap: 8, borderLeft: `3px solid ${PINK}`, background: "#FFF7F8", padding: "6px 10px", borderRadius: "0 8px 8px 0", marginBottom: 8, breakAfter: "avoid", pageBreakAfter: "avoid" },
   badge: { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 22, height: 22, borderRadius: 6, background: PINK, color: "#fff", fontSize: 12.5, fontWeight: 800, flex: "none" },
   secT: { fontSize: 15, fontWeight: 800, color: "#8A3E50" },
-  sub: { fontSize: 13, fontWeight: 800, color: C.ink, margin: "10px 0 5px" },
+  sub: { fontSize: 13, fontWeight: 800, color: C.ink, margin: "10px 0 5px", breakAfter: "avoid", pageBreakAfter: "avoid" },
   card: { display: "flex", gap: 8, alignItems: "flex-start", border: `1px solid ${PINK_LINE}`, borderRadius: 10, padding: "8px 12px", marginBottom: 6, fontSize: 13.5, lineHeight: 1.65, breakInside: "avoid", pageBreakInside: "avoid", background: "#fff" },
   dot: { width: 6, height: 6, borderRadius: 3, background: PINK, marginTop: 9, flex: "none" },
   stepNo: { flex: "none", fontSize: 12, fontWeight: 800, color: "#fff", background: PINK, borderRadius: 999, padding: "1px 8px", marginTop: 2 },
@@ -5875,12 +5968,13 @@ function Sub({ children }) {
 function P({ children }) {
   return <p style={hs.p}>{children}</p>;
 }
-function Cards({ items, steps }) {
+const ORD = ["첫째", "둘째", "셋째", "넷째", "다섯째", "여섯째"];
+function Cards({ items, steps, ord }) {
   return (
     <div>
       {(items || []).filter(Boolean).map((t, i) => (
         <div key={i} style={hs.card}>
-          {steps ? <span style={hs.stepNo}>{i + 1}단계</span> : <span style={hs.dot} />}
+          {steps ? <span style={hs.stepNo}>{ord ? ORD[i] || `${i + 1}째` : `${i + 1}단계`}</span> : <span style={hs.dot} />}
           <div style={{ minWidth: 0 }}>{t}</div>
         </div>
       ))}
@@ -6052,20 +6146,20 @@ function Lib3Body({ r, T, n, call }) {
           <Cards items={eds(d, "prepare")} />
           <Ex p={["prepare_ex"]} call={call} T={T} />
         </Sec>
-        <Sec n={n()} h={`단계별로 돕기 · ${LEVEL3_LABEL[inp.level] || ""}`}>
+        <Sec n={n()} h={`단계별로 돕기 · ${LEVEL3_LABEL[inp.level] || ""}`}>{/* 돕는 순서는 첫째·둘째로 (지퍼 동작 카드 1~4와 헷갈리지 않게) — 2026-12-04 */}
           {(d.order || []).length > 0 && (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center", marginBottom: 8 }}>
               {d.order.map((o, i) => <React.Fragment key={i}>{i > 0 && <span style={{ color: C.sub }}>→</span>}<span style={hs.chip}><Ed p={["order", i]} /></span></React.Fragment>)}
             </div>
           )}
-          <Cards items={eds(d, "steps")} steps />
+          <Cards items={eds(d, "steps")} steps ord />
           <Ex p={["steps_ex"]} call={call} T={T} />
           {String(d.waiting || "").trim() && <div style={{ ...hs.card, background: PINK_SOFT }}><div style={{ minWidth: 0 }}><b>기다려 주세요</b><br /><Ed p={["waiting"]} /></div></div>}
         </Sec>
         <Sec n={n()} h="칭찬은 이때"><PairCards d={d} k="praise" /></Sec>
         <Sec n={n()} h="이럴 땐 이렇게"><PairCards d={d} k="troubles" /></Sec>
         <Sec n={n()} h="이번 주 기록">
-          {(d.check || []).map((c, i) => <CheckRow key={i} label={c} />)}
+          <div style={{ breakInside: "avoid", pageBreakInside: "avoid" }}>{(d.check || []).map((c, i) => <CheckRow key={i} label={c} />)}</div>
           <P>{NEXT_NOTE}</P>
         </Sec>
         {Why()}
@@ -6110,7 +6204,7 @@ function Lib3Body({ r, T, n, call }) {
       {(d.praise || []).length > 0 && <Sec n={n()} h="칭찬은 이때"><PairCards d={d} k="praise" /></Sec>}
       <Sec n={n()} h="이럴 땐 이렇게"><PairCards d={d} k="troubles" /></Sec>
       <Sec n={n()} h="이번 주 기록">
-        {(d.check || []).map((c, i) => <CheckRow key={i} label={c} />)}
+        <div style={{ breakInside: "avoid", pageBreakInside: "avoid" }}>{(d.check || []).map((c, i) => <CheckRow key={i} label={c} />)}</div>
         <Sub>행동이 나왔을 때 간단히 적기 (한 줄이면 됩니다{unknown ? "" : ". 어려우면 횟수만 적어 주셔도 됩니다"})</Sub>
         <AbcTable rows={unknown ? 7 : 3} />
         <Sub>다음 주에는</Sub>
@@ -6222,8 +6316,10 @@ function HomeSheetBody({ r, view }) {
             <Sub>{(inp.toys || [])[0] === "그네/미끄럼틀" ? "평소에 이어 가기" : "집에서 이어 가기"}</Sub>
             <Cards items={eds(d, "home_tips")} />
             <WhenPart d={d} />
-            <Sub>좋은 신호</Sub>
-            <div style={{ ...hs.card, background: PINK_SOFT }}><div style={{ minWidth: 0 }}><Ed p={["watch"]} /></div></div>
+            <div style={{ breakInside: "avoid", pageBreakInside: "avoid" }}>
+              <Sub>좋은 신호</Sub>
+              <div style={{ ...hs.card, background: PINK_SOFT }}><div style={{ minWidth: 0 }}><Ed p={["watch"]} /></div></div>
+            </div>
           </Sec>
           {(d.troubles || []).length > 0 && (
             <Sec n={n()} h="이럴 땐 이렇게">
@@ -6305,8 +6401,10 @@ function HomeSheetBody({ r, view }) {
             <WhenPart d={d} />
           </Sec>
           <Sec n={n()} h="이번 주 체크">
-            <CheckRow label={<Ed p={["check_behavior"]} />} />
-            <CheckRow label={<Ed p={["check_alt"]} />} />
+            <div style={{ breakInside: "avoid", pageBreakInside: "avoid" }}>
+              <CheckRow label={<Ed p={["check_behavior"]} />} />
+              <CheckRow label={<Ed p={["check_alt"]} />} />
+            </div>
             <Sub>다음 주에는</Sub>
             <P><Ed p={["next"]} /></P>
             <P>{NEXT_NOTE}</P>
@@ -6317,8 +6415,7 @@ function HomeSheetBody({ r, view }) {
 
       <div style={hs.foot}>
         궁금한 점은 담당 선생님께 편하게 물어봐 주세요.
-        <br />※ 이 자료는 집에서 쓰는 방법입니다. 학교·유치원·어린이집에서 함께 하려면 어머님과 의논한 뒤 센터가 그곳 선생님과 함께 정합니다. 궁금하신 점은 센터로 연락 주세요.
-        <br />© 검단ABA언어행동연구소 · 민다혜(BCBA) — 무단 복제·배포·재판매 금지
+        <br />※ 집에서 쓰는 방법입니다. 학교·유치원·어린이집에서도 하려면 먼저 말씀해 주시면, 센터가 그곳 선생님과 함께 정합니다.
       </div>
     </div>
   );
