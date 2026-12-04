@@ -3151,7 +3151,7 @@ function toText3(r, view) {
   // 생활 기술도 '왜 연습할까요'와 겹쳐서 엄마용 설명은 뺀다 (2026-12 검토 반영)
   if (ev && r.branch === "play") { sec("이 방법을 쓰는 이유"); L.push(ev.mom); if (T) L.push(`(선생님용 근거) ${ev.teacher}`); }
   if (ev && r.branch !== "play" && T) { sec("근거 (선생님용)"); L.push(ev.teacher); }
-  if ((d.cards || []).length && /카드/.test(L.join("\n"))) { L.push(""); L.push("※ 글에 나오는 카드는 인쇄본에 있는 카드나 센터에서 드리는 카드를 써 주세요."); }
+  if ((d.cards || []).length && /카드/.test(L.join("\n"))) { L.push(""); L.push(d.cutOff ? "※ 글에 나오는 카드는 센터에서 드리는 카드를 써 주세요." : "※ 글에 나오는 카드는 인쇄본에 있는 카드나 센터에서 드리는 카드를 써 주세요."); }
   L.push("");
   L.push("궁금한 점은 담당 선생님께 편하게 물어봐 주세요.");
   L.push("※ 집에서 쓰는 방법입니다. 학교·유치원·어린이집에서도 하려면 먼저 말씀해 주시면, 센터가 그곳 선생님과 함께 정합니다.");
@@ -5299,6 +5299,11 @@ goals는 위 ESDM 커리큘럼 영역(${
               {me.role === "admin" && <span style={styles.adminTag}>관리자</span>}
             </span>
             <span style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
+              {result && (
+                <button style={styles.miniBtn} onClick={() => { setResult(null); setAiNote(""); setEditing(false); }}>
+                  📁 저장한 자료
+                </button>
+              )}
               <button style={{ ...styles.miniBtn, color: "#D4728A" }} onClick={() => setShowGuide(true)}>
                 📖 사용설명서
               </button>
@@ -5628,27 +5633,26 @@ goals는 위 ESDM 커리큘럼 영역(${
         {/* 우측 출력 */}
         <main style={styles.right}>
           <div style={styles.outHead}>
-            <div style={{ ...styles.outTag, background: result ? RT.main : styles.outTag.background }}>{result ? `${RT.icon} ${BRANCH_LABEL[result.branch]}` : "가정 자료"}</div>
+            <div style={{ ...styles.outTag, background: result ? RT.soft : styles.outTag.background, color: result ? RT.dark : styles.outTag.color }}>{result ? `${RT.icon} ${BRANCH_LABEL[result.branch]}` : "가정 자료"}</div>
             <div style={styles.outTitle}>
               {result ? result.data?.title : "만든 자료"}
               {result && result.input?.call && result.input.call !== "아이" && (
                 <span style={styles.childMeta}> · {result.input.call}</span>
               )}
             </div>
-            <div style={{ ...styles.outActions, flexWrap: "wrap" }}>
-              {result && (
-                <button style={{ ...styles.actBtn, whiteSpace: "nowrap" }} onClick={() => { setResult(null); setAiNote(""); }}>
-                  📂 목록
-                </button>
-              )}
-              {result && (
-                <button
-                  style={{ ...styles.actBtn, whiteSpace: "nowrap", ...(editing ? { background: "#E0A13A", color: "#fff", border: "none" } : {}) }}
-                  onClick={() => { if (editing && document.activeElement && document.activeElement.blur) document.activeElement.blur(); setEditing((v) => !v); }}
-                >
-                  {editing ? "✓ 고치기 끝" : "✏️ 고치기"}
-                </button>
-              )}
+            {/* 버튼 줄: 왼쪽은 고치기, 오른쪽은 내보내기(저장·복사·인쇄). 목록은 맨 위 '저장한 자료'로 옮김 — 2026-12-04 */}
+            <div style={{ ...styles.outActions, flexWrap: "wrap", width: "100%", justifyContent: "space-between", alignItems: "center" }}>
+              <div>
+                {result && (
+                  <button
+                    style={{ ...styles.actBtn, whiteSpace: "nowrap", ...(editing ? { background: "#E0A13A", color: "#fff", border: "none" } : { border: "none", background: "transparent", color: C.sub, padding: "8px 4px" }) }}
+                    onClick={() => { if (editing && document.activeElement && document.activeElement.blur) document.activeElement.blur(); setEditing((v) => !v); }}
+                  >
+                    {editing ? "✓ 고치기 끝" : "✏️ 고치기"}
+                  </button>
+                )}
+              </div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <button style={{ ...styles.actBtn, whiteSpace: "nowrap" }} onClick={savePlan} disabled={!result}>
                 💾 저장
               </button>
@@ -5658,6 +5662,7 @@ goals는 위 ESDM 커리큘럼 영역(${
               <button style={{ ...styles.actBtn, ...styles.actBtnDark, background: result ? RT.main : styles.actBtnDark.background, whiteSpace: "nowrap", ...(exPending(result).length ? { opacity: 0.45, cursor: "not-allowed" } : {}) }} onClick={printPDF} disabled={!result || exPending(result).length > 0} title={exPending(result).length ? "AI 예시 줄을 먼저 확인해 주세요" : ""}>
                 🖨 인쇄·PDF
               </button>
+              </div>
             </div>
           </div>
 
@@ -5951,12 +5956,13 @@ function ManualModal({ onClose }) {
   );
 }
 
-function Sec({ n, h, children }) {
+function Sec({ n, h, children, extra }) {
   return (
     <div style={hs.sec}>
       <div style={hs.secHead}>
         {n != null && <span style={hs.badge}>{n}</span>}
         <span style={hs.secT}>{h}</span>
+        {extra || null}
       </div>
       {children}
     </div>
@@ -6080,30 +6086,90 @@ function AbcTable({ rows }) {
   );
 }
 const CARD_ICON = { "화장실": "🚽", "한 번만 더": "☝️", "쉬고 싶어요": "✋", "봐 주세요": "👀", "엄마": "🙋", "기다리는 중": "⏳", "주세요": "🤲", "내 놀이 바구니": "🧺" };
-function CutCards({ d }) {
-  const box = { border: "2px dashed #bbb", borderRadius: 12, minHeight: 120, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 18, gap: 4, padding: 8, boxSizing: "border-box", textAlign: "center", breakInside: "avoid", pageBreakInside: "avoid" };
+// 오려 쓰는 카드 (2026-12-04)
+//  - 순서·먼저/다음 카드에는 그림 칸이 있고, 눌러서 사진을 넣을 수 있다. 사진은 화면·인쇄에만 들어가고 저장하지 않는다(서버에 남지 않음).
+// '오려 쓰는 카드' 칸 통째로 빼기: 제목 옆 ✕ (뺀 상태는 자료에 저장: cutOff). 빼면 화면엔 흐리게 남고 인쇄에선 빠진다.
+function CutSec({ d, n }) {
+  const { onEdit } = React.useContext(EditCtx);
+  const off = !!d.cutOff;
+  const [photos, setPhotos] = React.useState({}); // 칸을 뺐다 다시 넣어도 넣어 둔 사진이 남게 여기서 들고 있음
+  const toggle = () => { if (onEdit) onEdit(["cutOff"], !off); };
+  const btn = { marginLeft: 6, border: "1px solid #ddd", borderRadius: 12, background: "#fff", color: "#999", fontSize: 11.5, fontWeight: 600, cursor: "pointer", padding: "2px 10px" };
+  if (off) return (
+    <div className="no-print" style={{ opacity: 0.55 }}>
+      <Sec n={n} h="오려 쓰는 카드" extra={<><span style={{ fontSize: 12, color: C.sub, fontWeight: 600 }}>인쇄에서 빠짐</span><button onClick={toggle} style={{ ...btn, color: "#D4728A", borderColor: "#F5A0B1" }}>다시 넣기</button></>} />
+    </div>
+  );
+  return (
+    <Sec n={n} h="오려 쓰는 카드" extra={<button className="no-print" title="이 칸 통째로 빼기" onClick={toggle} style={btn}>✕ 빼기</button>}>
+      <CutCards d={d} photos={photos} setPhotos={setPhotos} />
+    </Sec>
+  );
+}
+function shrinkPhoto(file) {
+  return new Promise((resolve) => {
+    const fr = new FileReader();
+    fr.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const m = 600, sc = Math.min(1, m / Math.max(img.width, img.height));
+        const cv = document.createElement("canvas");
+        cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc);
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        try { resolve(cv.toDataURL("image/jpeg", 0.85)); } catch (e) { resolve(null); }
+      };
+      img.onerror = () => resolve(null);
+      img.src = fr.result;
+    };
+    fr.onerror = () => resolve(null);
+    fr.readAsDataURL(file);
+  });
+}
+// 카드 그림 칸: 눌러서 사진 넣기 (화면·인쇄에만, 저장 안 함)
+function PhotoSlot({ pk, h, photos, setPhotos }) {
+  const src = photos[pk];
+  const pick = async (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    const url = await shrinkPhoto(f);
+    if (url) setPhotos((p) => ({ ...p, [pk]: url }));
+  };
+  return (
+    <div style={{ width: "100%", height: h, border: "1px solid #ddd", borderRadius: 8, overflow: "hidden", position: "relative", background: "#fff", marginBottom: 4 }}>
+      {src ? <img src={src} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : null}
+      <label className="no-print" style={{ position: "absolute", inset: 0, display: "flex", alignItems: src ? "flex-end" : "center", justifyContent: "center", cursor: "pointer", fontSize: 11, fontWeight: 600, color: "#999" }}>
+        <span style={src ? { background: "rgba(255,255,255,.85)", borderRadius: 6, padding: "1px 6px", marginBottom: 3 } : undefined}>{src ? "사진 바꾸기" : "📷 사진 넣기"}</span>
+        <input type="file" accept="image/*" onChange={pick} style={{ display: "none" }} />
+      </label>
+      {src ? <button className="no-print" title="사진 빼기" onClick={() => setPhotos((p) => { const n = { ...p }; delete n[pk]; return n; })}
+        style={{ position: "absolute", top: 3, left: 3, border: "none", borderRadius: 6, background: "rgba(255,255,255,.85)", color: "#888", fontSize: 10, cursor: "pointer", padding: "1px 5px" }}>사진 빼기</button> : null}
+    </div>
+  );
+}
+function CutCards({ d, photos, setPhotos }) {
+  const box = { position: "relative", border: "2px dashed #bbb", borderRadius: 12, minHeight: 120, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 18, gap: 4, padding: 8, textAlign: "center", boxSizing: "border-box", breakInside: "avoid", pageBreakInside: "avoid" };
   const items = (d.cards || []).map((c, i) => {
     if (c === "먼저–다음") return (
-      <div key={i} style={{ ...box, flexDirection: "row", padding: 0, width: 300 }}>
-        <div style={{ flex: 1, padding: 8 }}><div style={{ fontSize: 12, color: C.sub }}>먼저</div><Ed p={["first"]} /></div>
-        <div style={{ flex: 1, padding: 8, borderLeft: "2px solid #eee" }}><div style={{ fontSize: 12, color: C.sub }}>다음</div><Ed p={["then"]} /></div>
+      <div key={i} style={{ ...box, flexDirection: "row", padding: 0, width: 300, alignItems: "stretch" }}>
+        <div style={{ flex: 1, padding: 8 }}><div style={{ fontSize: 12, color: C.sub }}>먼저</div><PhotoSlot pk="f" h={84} photos={photos} setPhotos={setPhotos} /><Ed p={["first"]} /></div>
+        <div style={{ flex: 1, padding: 8, borderLeft: "2px solid #eee" }}><div style={{ fontSize: 12, color: C.sub }}>다음</div><PhotoSlot pk="t" h={84} photos={photos} setPhotos={setPhotos} /><Ed p={["then"]} /></div>
       </div>
     );
     if (c === "5-4-3-2-1") return <div key={i} style={{ ...box, width: 300, letterSpacing: 6 }}>5 4 3 2 1<div style={{ fontSize: 12, color: C.sub, letterSpacing: 0 }}>끝나기 전에 손가락으로 함께 세기</div></div>;
     if (c.startsWith("순서 그림")) return (
       <div key={i} style={{ display: "flex", gap: 6, flexWrap: "wrap", width: "100%" }}>
         {((d.order || []).length ? d.order : ["", "", ""]).map((o, j) => (
-          <div key={j} style={{ ...box, width: 120, minHeight: 100, fontSize: 14 }}><div style={{ fontSize: 12, color: C.sub }}>{j + 1}</div>{o ? <Ed p={["order", j]} /> : null}</div>
+          <div key={j} style={{ ...box, width: 130, minHeight: 100, fontSize: 13, justifyContent: "flex-start" }}><PhotoSlot pk={"o" + j} h={90} photos={photos} setPhotos={setPhotos} /><div style={{ fontSize: 12, color: C.sub }}>{j + 1}</div>{o ? <Ed p={["order", j]} /> : null}</div>
         ))}
       </div>
     );
     return <div key={i} style={{ ...box, width: 170 }}><div style={{ fontSize: 34 }}>{CARD_ICON[c] || ""}</div>{c}</div>;
   });
-  if (!items.length) return null;
   return (
     <>
-      <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>{items}</div>
-      <div style={{ fontSize: 12, color: C.sub, marginTop: 6 }}>점선을 따라 오려서 손 닿는 곳에 붙여 두세요. 아이가 좋아하는 그림으로 바꿔 써도 됩니다.</div>
+      {items.length > 0 && <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>{items}</div>}
+      {items.length > 0 && <div style={{ fontSize: 12, color: C.sub, marginTop: 6 }}>점선을 따라 오려서 손 닿는 곳에 붙여 두세요. 빈 칸에는 아이 사진이나 그림을 붙여 주세요. 글을 못 읽는 아이는 그림만 보고도 다음 순서를 알 수 있습니다.</div>}
     </>
   );
 }
@@ -6163,7 +6229,7 @@ function Lib3Body({ r, T, n, call }) {
           <P>{NEXT_NOTE}</P>
         </Sec>
         {Why()}
-        {(d.cards || []).length > 0 && <Sec n={n()} h="오려 쓰는 카드"><CutCards d={d} /></Sec>}
+        {(d.cards || []).length > 0 && <CutSec key={r.made || ""} d={d} n={n()} />}
       </>
     );
   }
@@ -6211,7 +6277,7 @@ function Lib3Body({ r, T, n, call }) {
         <P>{unknown ? "적어 주신 기록을 보고 이유에 맞는 방법을 센터에서 함께 정하겠습니다." : "기록을 보고 다음 단계로 넘어갈지 센터에서 함께 정하겠습니다."}</P>
       </Sec>
       {Why()}
-      {(d.cards || []).length > 0 && <Sec n={n()} h="오려 쓰는 카드"><CutCards d={d} /></Sec>}
+      {(d.cards || []).length > 0 && <CutSec key={r.made || ""} d={d} n={n()} />}
     </>
   );
 }
@@ -7048,7 +7114,7 @@ const styles = {
     padding: "8px 10px",
     marginBottom: 14,
   },
-  userName: { fontSize: 13, fontWeight: 700, color: C.brandDark },
+  userName: { fontSize: 13, fontWeight: 700, color: C.brandDark, whiteSpace: "nowrap" },
   adminTag: {
     fontSize: 10,
     fontWeight: 800,
