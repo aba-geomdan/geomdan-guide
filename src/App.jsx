@@ -2140,7 +2140,7 @@ function playFix4(out, inp) {
     if (main === "비눗방울") x = x.replace(/(방울을 부는 척 같은 놀이를 엄마가 먼저 보여 주고 [^.]*아이도 해 보게 해 주세요\.)/, "$1 아이 차례에는 아이가 인형을 들고, 막대는 엄마가 쥔 채 함께 합니다.");
     if (main === "그림책") x = x.replace("놀잇감을 받기 전이나", "책장을 넘기기 전이나").replace("엄마가 먼저 놀잇감을 꺼내 보여 주세요", "엄마가 먼저 책을 꺼내 보여 주세요").replace("(예: 놀잇감을 거꾸로 놓거나 엉뚱한 것을 건네기)", "(예: 책을 거꾸로 들거나, 멍멍이를 가리키며 ‘야옹이다!’ 하기)").replace("들려주는 말에 낱말 하나를 더 붙여 주세요(예: ‘책 넘겨’ → ‘다음 장 넘겨 줘’)", "들려주는 말을 조금 늘려 주세요(예: ‘책 넘겨’ → ‘다음 장 넘겨 줘’)");
     if (main === "풍선") x = x.replace("(예: 놀잇감을 거꾸로 놓거나 엉뚱한 것을 건네기)", "(예: 바구니를 엎어 두거나 풍선 대신 엉뚱한 것을 치는 척하기)");
-    if (main === "미술/클레이") x = x.replace("(예: 놀잇감을 거꾸로 놓거나 엉뚱한 것을 건네기)", "(예: 클레이 대신 인형을 건네거나 모양틀을 거꾸로 찍기)");
+    if (main === "미술/클레이") x = x.replace("(예: 놀잇감을 거꾸로 놓거나 엉뚱한 것을 건네기)", "(예: 클레이 대신 찍기 도구를 건네거나 모양틀을 거꾸로 찍기)");
     if (main === "그림책") x = x.replace("아이가 쳐다보면 그때 놀잇감을 하나 건네주시고", "아이가 쳐다보면 그때 책을 함께 펴 주시고").replace("우는 동안에는 쥐고 있던 놀잇감을 건네지 않습니다.", "우는 동안에는 책장을 넘겨 주지 않습니다.").replace("놀잇감을 엄마에게 넘겨주면", "책장을 엄마와 번갈아 넘기면").replace("놀잇감으로 하는 척 놀이를", "책 속 그림으로 하는 척 놀이를").replace("놀잇감을 내밀면", "책을 내밀면");
     return x;
   });
@@ -3005,6 +3005,11 @@ function skillFix4(d, sk, lv) {
   if (sk === "화장실 뒤처리") steps = mapS(steps, (x) => (x.startsWith("‘휴지 변기에 넣기’를 하면") || x.includes("‘닦기’를 혼자 한 동작으로 세지") ? x
     : x.includes("덜 닦였으면 말없이 마저 닦아 주시며, 확인을 줄이는 때는 센터와 함께 정합니다.") ? x.replace("덜 닦였으면 말없이 마저 닦아 주시며, 확인을 줄이는 때는 센터와 함께 정합니다.", "덜 닦였으면 말없이 마저 닦아 주세요. " + CNT + " 확인을 줄이는 때는 센터와 함께 정합니다.")
     : x.includes("덜 닦였으면 말없이 마저 닦아") ? x.replace(/(덜 닦였으면 말없이 마저 닦아[^.]*\.)/, "$1 " + CNT2) : x));
+  if ((d.cards || []).some((c) => (typeof c === "string" ? c : c && (c.label || c.text || c.name)) === "먼저–다음") && !JSON.stringify(prepare).includes("‘먼저–다음’")) {
+    const k = prepare.findIndex((x) => typeof x === "string" && x.startsWith("연습 전에"));
+    if (k >= 0) prepare = prepare.map((x, i) => (i === k ? x + " 오려 쓰는 ‘먼저–다음’ 카드를 함께 보여 주셔도 됩니다." : x));
+    else prepare = prepare.concat(["오려 쓰는 ‘먼저–다음’ 카드로 끝난 뒤 할 일을 미리 보여 주셔도 됩니다."]);
+  }
   return { ...d, prepare, steps, troubles, waiting };
 }
 // 행동 대처 마지막 손질 (2026-12-05 전체 점검 반영, 원장 승인)
@@ -3088,6 +3093,15 @@ function behFix6(d, id, fn, lv) {
   const safe = "길가·주차장처럼 위험한 곳이라면 먼저 안전한 곳으로 함께 옮긴 뒤 이어 가시면 됩니다.";
   const safe2 = "길가·주차장처럼 위험한 곳이었다면 먼저 아이와 안전한 곳으로 옮기고, 잠잠해진 뒤 같은 방법으로 적어 주시면 됩니다.";
   troubles = troubles.map((t) => (t && t.when === "밖에서 있었던 일" && id !== "elope" && !/길가|찻길/.test(String(t.do)) ? { ...t, do: String(t.do).replace(" 같은 방법으로 적어 주시면 됩니다.", "") + " " + safe2 } : t && t.when === "밖에서 그럴 때" && !/길가|찻길|맨 위 안내대로/.test(String(t.do)) ? { ...t, do: t.do + " " + safe } : t));
+  if (id === "elope") cards = cards.filter((c) => c !== "내 놀이 바구니");
+  if (cards.includes("내 놀이 바구니")) {
+    teach = teach.map((x) => (typeof x === "string" && x.startsWith("아이 스스로 비슷한 느낌의 놀이를 고를 수 있게 놀잇감 바구니") ? x.replace("놀잇감 바구니를 정해 두세요.", "놀잇감 바구니를 정해 두고 ‘내 놀이 바구니’ 카드를 붙여 두세요.").replace("를 두는 자리)를 정해 두세요.", "를 두는 자리)를 정해 두고, 바구니에는 ‘내 놀이 바구니’ 카드를 붙여 두세요.") : x));
+    if (!JSON.stringify([prevent, teach, when, praise, troubles]).includes("‘내 놀이 바구니’")) {
+      const kept = has(prevent, "따로 모아 두세요");
+      if (kept) prevent = prevent.map((x) => (typeof x === "string" ? x.replace("꺼내 쓸 수 있게 따로 모아 두세요.", "꺼내 쓸 수 있게 바구니에 따로 모아 두세요.") : x));
+      prevent.splice(Math.min(1, prevent.length), 0, kept ? "따로 모아 둔 바구니에는 ‘내 놀이 바구니’ 카드를 붙여 두시면, 꺼내 쓸 때 아이가 그림을 보고 바구니를 알아보기 쉬워집니다." : "비슷한 느낌의 놀잇감을 한 바구니에 모아 ‘내 놀이 바구니’ 카드를 붙여 두시면, 아이가 그림을 보고 찾아가기 쉬워집니다.");
+    }
+  }
   if (fn === "attention") { const txt = JSON.stringify([prevent, teach, when, praise, troubles]); cards = cards.filter((c) => !(c === "봐 주세요" || c === "기다리는 중") || txt.includes("‘" + c + "’")); }
   return { ...d, prevent, teach, when, praise, troubles, meaning, cards };
 }
