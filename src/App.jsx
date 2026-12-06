@@ -1653,7 +1653,7 @@ function localPlay({ call, levels, toys: toys0, goals }, TOY_SCENES) {
   const variations = toys.slice(1).filter((t) => t !== main && t !== "그네/미끄럼틀" && main !== "그네/미끄럼틀").slice(0, 1).map((t) => (t === "비눗방울"
     ? { title: "비눗방울도 함께", detail: "놀이 중간에 비눗방울을 불어 보여 주고, 아이가 손을 뻗으면 ‘비눗방울’ 하고 들려준 뒤 한 번 더 불어 주세요." }
     : { title: `${TOY_DISP[t] || toyName(t)}도 함께`, detail: fixJosaLite(`놀이 중간에 ${TOY_DISP[t] || toyName(t)}을(를) 꺼내 보여 주고, 아이가 쳐다보거나 손을 뻗으면 이름을 들려준 뒤 건네 주세요.`) }));
-  variations.push({ title: "천천히 하다 멈추기", detail: fixJosaLite(`${toyPlay(main)}을(를) 천천히 하다가 중간에 멈추고, 아이 눈을 보며 기다려 주세요. 노래를 부르다 뚝 멈춰도 좋습니다.`) });
+  variations.push({ title: "천천히 하다 멈추기", detail: fixJosaLite(`${toyPlay(main)}을(를) 천천히 하다가 중간에 멈추고, 아이 눈을 보며 기다려 주세요. 노래를 부르다 뚝 멈춰도 좋습니다. 아이가 쳐다보거나 알리면 바로 다시 이어 가 주세요.`) });
   return {
     title,
     goals: goalObjs,
@@ -1948,7 +1948,7 @@ function playPolish(d, inp) {
     const lvS = Math.min(...((inp.levels || []).length ? inp.levels : [1]).map(Number));
     if (lvS <= 2) (out.scenes || []).forEach((sc) => { if (sc.parent) sc.parent = sc.parent.replace('아이가 알리면 "슝!" 하고 내려오게 하고', lvS === 2 ? '아이가 낱말 하나나 낱말 비슷한 소리로 알리면 "슝!" 하고 내려오게 하고' : '아이가 소리·몸짓·말로 알리면 "슝!" 하고 내려오게 하고'); });
     // '천천히 하다 멈추기'는 본 놀이와 같아져서 노래로 멈추기로 바꾼다
-    if (Array.isArray(out.variations)) out.variations = out.variations.map((v) => (v && v.title === "천천히 하다 멈추기" ? { ...v, title: "노래로 멈추기", detail: "그네를 밀며 노래를 부르다 노래와 밀기를 함께 멈추고(그네는 느려진 뒤 줄을 잡아 세웁니다), 아이 눈을 보며 기다려 주세요." } : v));
+    if (Array.isArray(out.variations)) out.variations = out.variations.map((v) => (v && v.title === "천천히 하다 멈추기" ? { ...v, title: "노래로 멈추기", detail: "그네를 밀며 노래를 부르다 노래와 밀기를 함께 멈추고(그네는 느려진 뒤 줄을 잡아 세웁니다), 아이 눈을 보며 기다려 주세요. 아이가 쳐다보거나 알리면 바로 다시 이어 가 주세요." } : v));
     if (typeof out.reason === "string") out.reason = out.reason.replace("엄마가 놀잇감을 잠깐 쥐고 기다리면", "엄마가 그네를 잠깐 멈추고 기다리면").replace("하루 5분이라도 매일 같은 놀이를 반복하면", "놀이터에 갈 때마다 같은 순서로 반복하면");
   }
   // 자동차 정리 장면: 바구니에 넣으므로 메모도 바구니로
@@ -2341,7 +2341,7 @@ function toText(r, view) {
     sec("왜 그럴까요"); L.push(d.why);
     sec("미리 막기"); (d.prevent || []).forEach((s) => L.push(`· ${s}`));
     sec("행동이 나오면"); L.push(d.when_happens);
-    sec(`대신할 행동 가르치기 — ${d.alt}`); (d.teach || []).forEach((s, i) => L.push(`${i + 1}단계. ${s}`));
+    sec(`대신할 행동 가르치기 — ${d.alt}`); (d.teach || []).forEach((s, i) => L.push(`${["첫째", "둘째", "셋째", "넷째", "다섯째", "여섯째"][i] || `${i + 1}째`}: ${s}`));
     sec("칭찬은 이때"); L.push(d.praise);
     common();
     sec("이번 주 체크");
@@ -3071,6 +3071,7 @@ function behFix6(d, id, fn, lv) {
   troubles = troubles.map((t) => (t && t.when === "기록하기 어려울 때" && String(t.do).startsWith("세 가지를 다 적기 어려운 때는") ? { ...t, when: "세 가지를 다 적기 어려울 때", do: "‘행동이 나온 횟수’ 칸에 바를 정(正) 자로만 표시해 주셔도 됩니다." } : t));
   if (fn === "escape" && lv === "mid") prevent = prevent.map((x) => (x === "다음 활동은 아이가 해낼 수 있는 만큼 짧게 시작하고, 늘리는 것은 아래 ‘대신할 행동 가르치기’대로 조금씩 합니다." && !has(teach, "늘립니다") ? "다음 활동은 아이가 해낼 수 있는 만큼 짧게 시작하고, 늘리는 때는 센터와 함께 정합니다." : x));
   all((x) => R(x, "다음에 문을 여는 날 알려 주세요. 그날 하던 일을 다시 권할지는", "다음에 문을 여는 날 알려 주세요. 그때 멈춘 할 일을 다시 권할지는"));
+  all((x) => R(x, "그때 멈춘 할 일을 다시 권할지는 센터와 이야기한 뒤 정합니다.", "피가 났던 그날에는 멈춘 할 일을 다시 권하지 않으셔도 되며, 다음부터 어떻게 이어 갈지는 센터와 이야기한 뒤 정합니다."));
   // 놀잇감을 놓지 않을 때
   const hold = "아이가 놓지 않으면 손에서 빼지 말고, 켜 둔 영상·음악은 먼저 끈 뒤 엄마는 함께 놀아 주지 않은 채 곁에서 기다리다가 내려놓는 틈에 정해진 자리에 넣어 두시면 됩니다.";
   all((x) => R(R(x, "쥐고 있는 놀잇감을 정해진 바구니에 함께 놓은 뒤, 놀잇감을 더 건네지 않고", "쥐고 있는 놀잇감을 정해진 바구니에 함께 놓습니다. 아이가 놓지 않으면 손에서 빼지 말고, 켜 둔 영상·음악은 먼저 끈 뒤 엄마는 함께 놀아 주지 않은 채 곁에서 기다리다가 내려놓는 틈에 바구니에 넣어 두시면 됩니다. 그 뒤 놀잇감을 더 건네지 않고"), "정해진 자리에 함께 놓되 억지로 빼앗지 않고, ‘먼저–다음’ 카드로", "정해진 자리에 함께 놓습니다. 아이가 놓지 않으면 손에서 빼지 말고, 켜 둔 영상·음악은 먼저 끈 뒤 엄마는 함께 놀아 주지 않은 채 곁에서 기다리다가 내려놓는 틈에 넣어 두시면 됩니다. 그 뒤 ‘먼저–다음’ 카드로"));
@@ -3084,7 +3085,7 @@ function behFix6(d, id, fn, lv) {
     if (praise.some((t) => t && t.when === "해야 할 일을 하고 좋아하는 놀이로 넘어갔을 때") && !has(teach, "‘먼저–다음’") && !has(when, "‘먼저–다음’")) { teach.push("해야 할 일이 있을 때는 ‘먼저–다음’ 카드로 ‘먼저 할 일, 다음 좋아하는 놀이’를 보여 주시면 됩니다."); if (!has(prevent, "‘먼저–다음’")) prevent.push("‘먼저–다음’ 카드를 가까이 준비해 두세요."); if (!cards.includes("먼저–다음")) cards.push("먼저–다음"); }
   }
   // 밖에서: 위험한 곳 먼저
-  const safe = "길가·주차장처럼 위험한 곳이라면 먼저 안전한 곳으로 함께 옮긴 뒤 같은 방법을 이어 가시면 됩니다.";
+  const safe = "길가·주차장처럼 위험한 곳이라면 먼저 안전한 곳으로 함께 옮긴 뒤 이어 가시면 됩니다.";
   const safe2 = "길가·주차장처럼 위험한 곳이었다면 먼저 아이와 안전한 곳으로 옮기고, 잠잠해진 뒤 같은 방법으로 적어 주시면 됩니다.";
   troubles = troubles.map((t) => (t && t.when === "밖에서 있었던 일" && id !== "elope" && !/길가|찻길/.test(String(t.do)) ? { ...t, do: String(t.do).replace(" 같은 방법으로 적어 주시면 됩니다.", "") + " " + safe2 } : t && t.when === "밖에서 그럴 때" && !/길가|찻길|맨 위 안내대로/.test(String(t.do)) ? { ...t, do: t.do + " " + safe } : t));
   return { ...d, prevent, teach, when, praise, troubles, meaning, cards };
@@ -3388,7 +3389,7 @@ function buildLib3(inp, ex) {
 // 행동 대처 마무리 다듬기 (2026-12, 행동중재 전문가 검토 5명 결과 반영 · 원장 확인)
 // 승인 문장 원본은 그대로 두고, 고른 행동·이유·단계에 맞게 내보낼 때만 바꾼다.
 const MED_LINE = "평소와 달리 갑자기 행동이 늘거나 귀·머리 같은 한 곳을 자꾸 때린다면 아프거나 불편한 것일 수 있습니다. 이럴 때는 몸 상태부터 살펴 주시고 센터에 알려 주세요.";
-const OUTSIDE_ADD = " 길가·주차장처럼 위험한 곳이라면 먼저 안전한 곳으로 함께 옮긴 뒤 같은 방법을 이어 가시면 됩니다.";
+const OUTSIDE_ADD = " 길가·주차장처럼 위험한 곳이라면 먼저 안전한 곳으로 함께 옮긴 뒤 이어 가시면 됩니다.";
 // '다음 활동으로 못 넘어감' + 회피: 가르칠 행동을 '쉬고 싶어요' 대신 '한 번만 더'로 (원장 결정)
 const TRANS_ESC = {
   teach_title: "‘한 번만 더’ 알리기",
@@ -3808,7 +3809,7 @@ function toText3(r, view) {
     L.push(d.why); ex(d.why_ex);
     L.push(d.fn === "unknown" ? `이번 주에 할 일: ${d.meaning}` : `행동의 의미: ${d.meaning}`);
     sec(d.fn === "unknown" ? "이번 주 준비" : "미리 막기"); list(d.prevent); ex(d.prevent_ex);
-    sec(d.fn === "unknown" ? d.teach_title : `대신할 행동 가르치기 — ${d.teach_title}`); (d.teach || []).forEach((s, i) => L.push(`${i + 1}. ${s}`)); ex(d.teach_ex);
+    sec(d.fn === "unknown" ? d.teach_title : `대신할 행동 가르치기 — ${d.teach_title}`); (d.teach || []).forEach((s, i) => L.push(`${["첫째", "둘째", "셋째", "넷째", "다섯째", "여섯째"][i] ? ["첫째", "둘째", "셋째", "넷째", "다섯째", "여섯째"][i] + ":" : i + 1 + "."} ${s}`)); ex(d.teach_ex);
     sec("행동이 나오면"); list(d.when);
     if ((d.praise || []).length) { sec("칭찬은 이때"); pairs(d.praise); }
     sec("이럴 땐 이렇게"); pairs(d.troubles);
@@ -6983,7 +6984,7 @@ function Lib3Body({ r, T, n, call }) {
         <Ex p={["prevent_ex"]} call={call} T={T} />
       </Sec>
       <Sec n={n()} h={unknown ? d.teach_title : `대신할 행동 가르치기 — ${d.teach_title}`}>
-        <Cards items={eds(d, "teach")} steps />
+        <Cards items={eds(d, "teach")} steps ord />
         <Ex p={["teach_ex"]} call={call} T={T} />
       </Sec>
       <Sec n={n()} h="행동이 나오면">
@@ -7179,7 +7180,7 @@ function HomeSheetBody({ r, view }) {
           </Sec>
           <Sec n={n()} h="대신할 행동 가르치기">
             <div style={{ ...hs.card, background: PINK_SOFT }}><div style={{ minWidth: 0 }}><b>대신할 행동</b> — <Ed p={["alt"]} /></div></div>
-            <Cards items={eds(d, "teach")} steps />
+            <Cards items={eds(d, "teach")} steps ord />
             <SayPart d={d} />
             <Sub>칭찬은 이때</Sub>
             <P><Ed p={["praise"]} /></P>
