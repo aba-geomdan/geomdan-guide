@@ -1515,7 +1515,7 @@ const GOAL_TEXT = {
 };
 const DEFAULT_GOALS = { 1: ["눈맞춤", "따라 하기"], 2: ["말로 요청하기", "차례 주고받기"], 3: ["말로 요청하기", "흉내 놀이(~하는 척)"], 4: ["말로 요청하기", "흉내 놀이(~하는 척)"] };
 
-const SUB_DEFAULT = { 기차: "작은 인형", 자동차: "다른 자동차", 블록: "다른 블록", 케이크: "인형", 소꿉놀이: "새 재료", 의사놀이: "인형", 엘리베이터: "인형", "미술/클레이": "모양틀" };
+const SUB_DEFAULT = { 기차: "인형", 자동차: "다른 자동차", 블록: "다른 블록", 케이크: "인형", 소꿉놀이: "새 재료", 의사놀이: "인형", 엘리베이터: "인형", "미술/클레이": "모양틀" };
 
 const SCENE_PICK = [0, 1, 2, 4, 5];
 // 놀잇감별로 다른 장면을 쓰는 경우 (블록은 '와르르' 장면이 핵심이라 넣는다)
@@ -2145,7 +2145,7 @@ function playFix4(out, inp) {
     return x;
   });
   if (typeof out.materials === "string") {
-    out.materials = out.materials.replace("작은 인형 1개", "손에 쥘 만한 인형 1개").replace("태울 작은 인형 1~2개", "태울 인형 1~2개").replace("작은 인형 2~3개", "손에 쥘 만한 인형 2~3개").replace("작은 인형이나 피규어 2~3개", "손에 쥘 만한 인형이나 피규어 2~3개");
+    out.materials = out.materials.replace("작은 인형 1개", "손에 쥘 만한 인형 1개").replace("태울 작은 인형 1~2개", "태울 인형 1~2개").replace("작은 인형 2~3개", "손에 쥘 만한 인형 2~3개").replace("작은 인형·자동차 2~3개", "손에 쥘 만한 인형·자동차 2~3개").replace("작은 인형이나 피규어 2~3개", "손에 쥘 만한 인형이나 피규어 2~3개");
     if (main === "그네/미끄럼틀") out.materials = out.materials.replace("그네나 미끄럼틀(실내용이나 놀이터)", "그네나 미끄럼틀(실내용이든 놀이터 것이든, 둘 중 하나만 있어도 됩니다)");
     if (main === "소꿉놀이") out.materials = out.materials.replace(/^소꿉 그릇·/, "소꿉 그릇(크기가 다른 것 2개 이상)·");
     if (main === "케이크") out.materials = out.materials.replace("(크기가 다른 조각, 딸기 등 장식이 있으면 좋음)", "(크기가 다른 조각과 딸기 장식이 있는 조각 포함)");
@@ -3088,6 +3088,7 @@ function behFix6(d, id, fn, lv) {
   const safe = "길가·주차장처럼 위험한 곳이라면 먼저 안전한 곳으로 함께 옮긴 뒤 이어 가시면 됩니다.";
   const safe2 = "길가·주차장처럼 위험한 곳이었다면 먼저 아이와 안전한 곳으로 옮기고, 잠잠해진 뒤 같은 방법으로 적어 주시면 됩니다.";
   troubles = troubles.map((t) => (t && t.when === "밖에서 있었던 일" && id !== "elope" && !/길가|찻길/.test(String(t.do)) ? { ...t, do: String(t.do).replace(" 같은 방법으로 적어 주시면 됩니다.", "") + " " + safe2 } : t && t.when === "밖에서 그럴 때" && !/길가|찻길|맨 위 안내대로/.test(String(t.do)) ? { ...t, do: t.do + " " + safe } : t));
+  if (fn === "attention") { const txt = JSON.stringify([prevent, teach, when, praise, troubles]); cards = cards.filter((c) => !(c === "봐 주세요" || c === "기다리는 중") || txt.includes("‘" + c + "’")); }
   return { ...d, prevent, teach, when, praise, troubles, meaning, cards };
 }
 // 2026-12-05 최대 검토(행동 대처 120장 전부) 반영
