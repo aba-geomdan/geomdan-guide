@@ -5884,7 +5884,7 @@ goals는 위 ESDM 커리큘럼 영역(${
     }
     if (branch === "skill") {
       const sk = (skill === "__custom" ? customSkill : skill).trim();
-      const toilet = TOILET[sk] ? { tSit: tSit.trim(), tRetry: tRetry.trim(), tMeal: sk === "대변 가리기" || sk === "기저귀 떼기" ? tMeal.trim() : "", tDiaper: skillLevel === "high" && tDiaper === "diaper" ? "" : tDiaper, tPraiseSit } : {};
+      const toilet = TOILET[sk] ? { tSit: tSit.trim(), tRetry: tRetry.trim(), tMeal: sk === "대변 가리기" || sk === "기저귀 떼기" ? tMeal.trim() : "", tDiaper: skillLevel === "high" && tDiaper === "diaper" ? "" : tDiaper, tPraiseSit: skillLevel === "high" ? false : tPraiseSit } : {};
       return { ...meta, branch, call, given, center: tidyMom(centerNote), likes: tidyMom(likes), skill: sk, level: skillLevel, ...(skill === "__custom" ? { customOrder: customOrder.trim() } : {}), ...toilet };
     }
     const b = BEHAVIORS.find((x) => x.id === beh);
@@ -6577,10 +6577,13 @@ goals는 위 ESDM 커리큘럼 영역(${
                     {skillLevel === "high" && (
                       <div style={{ fontSize: 11, color: C.sub, marginTop: 4 }}>높은 단계는 아이가 먼저 알리는 단계라 ‘기저귀 그대로’는 고를 수 없습니다. 이미 골라 두었으면 ‘정하지 않음’으로 바뀝니다.</div>
                     )}
-                    <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12.5, marginTop: 8, color: C.ink }}>
-                      <input type="checkbox" checked={tPraiseSit} onChange={(e) => setTPraiseSit(e.target.checked)} />
+                    <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12.5, marginTop: 8, color: skillLevel === "high" ? C.sub : C.ink, cursor: skillLevel === "high" ? "not-allowed" : undefined }}>
+                      <input type="checkbox" checked={skillLevel !== "high" && tPraiseSit} disabled={skillLevel === "high"} onChange={(e) => setTPraiseSit(e.target.checked)} />
                       나오지 않아도 앉아 있으면 칭찬하기
                     </label>
+                    {skillLevel === "high" && (
+                      <div style={{ fontSize: 11, color: C.sub, marginTop: 4 }}>높은 단계는 아이가 먼저 알리는 단계라 앉아 있기 칭찬은 넣지 않습니다.</div>
+                    )}
                   </div>
                 )}
 
@@ -6684,6 +6687,7 @@ goals는 위 ESDM 커리큘럼 영역(${
                 <input style={{ ...styles.addInput, width: "100%", boxSizing: "border-box" }} value={afterText} placeholder="예: 엄마가 대신 정리해 줌" onChange={(e) => setAfterText(e.target.value)} />
                 <MiniLabel>아이가 지금 쓰는 표현 방법</MiniLabel>
                 <input style={{ ...styles.addInput, width: "100%", boxSizing: "border-box" }} value={comm} placeholder="예: 한두 단어 말, 손 끌기" onChange={(e) => setComm(e.target.value)} />
+                <div style={{ fontSize: 11, color: C.sub, marginTop: 4 }}>위 두 칸은 센터 참고용입니다. 엄마 자료에는 들어가지 않습니다.</div>
                 <MiniLabel>대신할 행동</MiniLabel>
                 <div style={{ fontSize: 12.5, color: C.ink, background: "#F7F4F1", borderRadius: 8, padding: "7px 10px", lineHeight: 1.5 }}>
                   {fn && LIB.behavior[fn] ? <><b>{LIB.behavior[fn].teach_title}</b><span style={{ color: C.sub }}> · 예상 이유에 맞춰 원장님 승인 문장으로 정해집니다</span></> : <span style={{ color: C.sub }}>예상 이유를 고르면 정해집니다</span>}
@@ -6697,9 +6701,10 @@ goals는 위 ESDM 커리큘럼 영역(${
               placeholder={"예: 변기에 옷 입은 채 앉기 10번 중 7번 거부 없이 함."}
               onChange={(e) => setCenterNote(e.target.value)}
             />
-            <div style={{ fontSize: 11, color: C.sub, marginTop: 4 }}>{branch === "play" ? "적을수록 이 아이 이야기가 됩니다. 적은 사실과 숫자만 씁니다." : "적은 글이 엄마 자료의 ‘센터에서 본 모습’에 그대로 들어갑니다. ‘센터에서는’·‘과제’ 같은 말 없이 엄마가 읽기 쉬운 문장로 적어 주세요."}</div>
+            <div style={{ fontSize: 11, color: C.sub, marginTop: 4 }}>{branch === "play" ? "놀이 루틴에서는 센터 참고용입니다. 엄마 자료에는 들어가지 않습니다." : "적은 글이 엄마 자료의 ‘센터에서 본 모습’에 그대로 들어갑니다. ‘센터에서는’·‘과제’ 같은 말 없이 엄마가 읽기 쉬운 문장로 적어 주세요."}</div>
             <MiniLabel>좋아하는 것</MiniLabel>
             <input style={{ ...styles.addInput, width: "100%", boxSizing: "border-box" }} value={likes} placeholder="예: 뽀로로 스티커, 젤리" onChange={(e) => setLikes(e.target.value)} />
+            <div style={{ fontSize: 11, color: C.sub, marginTop: 4 }}>센터 참고용입니다. 엄마 자료에는 들어가지 않습니다.</div>
           </FormBox>
 
           {/* 만들기 버튼: 아래에 붙어 있어 스크롤해도 보임 */}
@@ -7460,7 +7465,7 @@ function HomeSheetBody({ r, view }) {
           </Sec>
           <Sec n={n()} h={(inp.toys || [])[0] === "그네/미끄럼틀" ? "마무리와 평소에 이어 가기" : "마무리와 집에서 이어 가기"}>
             <Sub>마무리</Sub>
-            <Cards items={eds(d, "closing")} steps />
+            <Cards items={eds(d, "closing")} steps ord />
             <Sub>{(inp.toys || [])[0] === "그네/미끄럼틀" ? "평소에 이어 가기" : "집에서 이어 가기"}</Sub>
             <Cards items={eds(d, "home_tips")} />
             <WhenPart d={d} />
