@@ -6701,7 +6701,7 @@ goals는 위 ESDM 커리큘럼 영역(${
               placeholder={"예: 변기에 옷 입은 채 앉기 10번 중 7번 거부 없이 함."}
               onChange={(e) => setCenterNote(e.target.value)}
             />
-            <div style={{ fontSize: 11, color: C.sub, marginTop: 4 }}>{branch === "play" ? "놀이 루틴에서는 센터 참고용입니다. 엄마 자료에는 들어가지 않습니다." : "적은 글이 엄마 자료의 ‘센터에서 본 모습’에 그대로 들어갑니다. ‘센터에서는’·‘과제’ 같은 말 없이 엄마가 읽기 쉬운 문장로 적어 주세요."}</div>
+            <div style={{ fontSize: 11, color: C.sub, marginTop: 4 }}>{branch === "play" ? "놀이 루틴에서는 센터 참고용입니다. 엄마 자료에는 들어가지 않습니다." : "적은 글이 엄마 자료의 ‘센터에서 본 모습’에 그대로 들어갑니다. ‘센터에서는’·‘과제’ 같은 말 없이 엄마가 읽기 쉬운 문장으로 적어 주세요."}</div>
             <MiniLabel>좋아하는 것</MiniLabel>
             <input style={{ ...styles.addInput, width: "100%", boxSizing: "border-box" }} value={likes} placeholder="예: 뽀로로 스티커, 젤리" onChange={(e) => setLikes(e.target.value)} />
             <div style={{ fontSize: 11, color: C.sub, marginTop: 4 }}>센터 참고용입니다. 엄마 자료에는 들어가지 않습니다.</div>
