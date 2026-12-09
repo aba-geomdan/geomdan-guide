@@ -3910,6 +3910,19 @@ function lib3Final2(d, inp) {
     .replace(/^(넷째)?익숙해지면 끝나기 전에 ‘이번이 마지막’이라고 미리 알리고,/, (m, x) => `${x || ""}끝나기 전에 ‘이번이 마지막’이라고 미리 알리고,`)
     .replace(/^바로 주변에 도움을 청하고 112에 신고해 주세요\.$/, "바로 주변에 도움을 청하고 112에 신고한 뒤, 그날 센터에 알려 주세요."));
   if (Array.isArray(d.troubles)) d.troubles = d.troubles.map((t) => (t && t.when === "다른 놀이로 옮겨 가지 않을 때" && typeof t.do === "string" && /^할 일이 없을 때는 비슷한 느낌을 주는/.test(t.do) ? { ...t, do: "가리켜도 옮겨 가지 않으면 더 권하지 말고 평소처럼 지내시고, 어떤 놀잇감에 손이 가는지 적어 두시면 센터에서 함께 고릅니다." } : t));
+  // 2026-12-09 원장 결정(추천대로): 도망가기는 이유와 상관없이 뛰어나간 날마다 그날 알림
+  if (id === "elope") d = deepMap(d, (s) => s.replace("아이가 손을 빼면 잡지 말고 엄마가 다시 해 보이며 권합니다.", "할 일을 하다가 아이가 손을 빼면 손을 잡아 시키지 말고 엄마가 다시 해 보이며 권합니다(뛰어나가면 맨 위 안내대로 따라가 손을 잡습니다)."));
+  if (id === "elope") d = deepMap(d, (s) => s.replace("평소보다 세지거나 다친 곳이 생기면 맨 위 안내대로 그날(센터가 문을 닫은 시간이면 다음에 문을 여는 날) 센터에 알려 주세요.", "뛰어나간 일이 있으면 세지지 않았어도 맨 위 안내대로 그날(센터가 문을 닫은 시간이면 다음에 문을 여는 날) 센터에 알려 주세요."));
+  // 2026-12-09 원장 결정(추천대로): 반복 행동 + 요구 — 이미 쥔 놀잇감은 '더 하게 해 주지 않고 함께 제자리에'
+  if (id === "repetitive" && fn === "tangible") d = deepMap(d, (s) => s
+    .replace("다칠 위험이 있을 때는 원하는 것을 주지 않되 안전을 먼저 챙기고, 막은 일은 맨 위 안내대로 기록해 주세요.", "다칠 수 있는 행동이 나오면 맨 위 안내대로 먼저 막고 기록해 주시고, 이때도 더 하게 해 주거나 치운 놀잇감을 다시 주지 않습니다.")
+    .replace("원하는 것은 주지 않으시면 됩니다. 이때 주면 더 센 행동을 배우게 됩니다.", "더 하게 해 주거나 치운 놀잇감을 다시 주지 않으시면 됩니다. 이때 다시 주면 더 센 행동을 배우게 됩니다.")
+    .replace("이때 주면 더 센 행동을 배우게 됩니다.", "이때 더 하게 해 주거나 치운 놀잇감을 다시 주면 더 센 행동을 배우게 됩니다.")
+    .replace("줄 수 있는 것이었다면 잠깐 평소처럼 지낸 뒤 알맞게 알릴 때 주시면 됩니다.", "원하던 것이 엄마가 이미 ‘안 돼’나 ‘끝’이라고 한 것이었다면, 그 행동이 멈춘 뒤 알맞게 알려도 그것은 주지 말고 대신 고를 수 있는 것을 보여 주시면 됩니다. 그 밖의 것이었다면 잠깐 평소처럼 지낸 뒤 알맞게 알릴 때 주시면 됩니다.")
+    .replace("같은 행동을 되풀이하는 중에는 원하는 것을 주지 않습니다. 멈춘 직후에도 바로 주지 않습니다.", "같은 행동을 되풀이하는 중에는 더 하게 해 주지 않습니다. ‘끝’ 하고 그 놀잇감을 함께 제자리에 놓고, 아이가 놓지 않으면 손에서 빼지 말고 곁에서 기다렸다가 내려놓는 틈에 치워 두시면 됩니다. 멈춘 직후에도 다시 주지 않습니다.")
+    .replace("같은 행동을 되풀이하는 중에는 원하는 것을 주지 않고, 멈춘 직후에도 주지 않습니다.", "같은 행동을 되풀이하는 중에는 더 하게 해 주지 않고 ‘끝’ 하고 그 놀잇감을 함께 제자리에 놓으며(놓지 않으면 곁에서 기다렸다가 내려놓는 틈에 치웁니다), 멈춘 직후에도 다시 주지 않습니다.")
+    .replace(/^그동안에는 주지 않고 차분히 기다려 주세요\./, "그동안에는 더 하게 해 주지 않고, ‘끝’ 하고 그 놀잇감을 함께 제자리에 놓아 주세요. 놓지 않으면 곁에서 기다렸다가 내려놓는 틈에 치워 두시면 됩니다.")
+    .replace(/^그동안에는 원하는 것을 주지 않습니다\. 다칠 수 있는 행동은/, "그동안에는 더 하게 해 주지 않습니다. ‘끝’ 하고 그 놀잇감을 함께 제자리에 놓고, 놓지 않으면 곁에서 기다렸다가 내려놓는 틈에 치워 두세요. 다칠 수 있는 행동은"));
   const dedupe = (arr) => (Array.isArray(arr) && arr.some((x) => typeof x === "string" && /^다칠 위험이 있을 때는 원하는 것을 주지 않되/.test(x)) ? arr.filter((x) => x !== "다칠 위험이 있을 때는 바로 막는 것이 우선입니다.") : arr);
   ["when", "teach", "prevent", "after"].forEach((k) => { if (Array.isArray(d[k])) d[k] = dedupe(d[k]); });
   if (fn === "attention" && inp.level === "high" && Array.isArray(d.teach) && !d.teach.some((x) => typeof x === "string" && x.includes("말씀드리기 전까지는"))) d.teach = ["센터에서 기다리기를 시작하자고 말씀드리기 전까지는, 아이가 행동 없이 알맞게 부르면 늘 바로 가 주세요.", ...d.teach];
@@ -4411,8 +4424,9 @@ function toText3(r, view) {
   L.push(introFor(r));
   if (r.branch === "skill") {
     // 엄마용에서는 방법 설명(meaning)을 뺀다 (2026-12 원장 결정)
-    if (T || d.center || d.why_ex) sec("왜 연습할까요");
-    if (d.center) L.push(`센터에서 본 모습: ${d.center}`);
+    const centerOnly = !T && !d.why_ex && String(d.center || "").trim();
+    if (T || d.center || d.why_ex) sec(centerOnly ? "센터에서 본 모습" : "왜 연습할까요");
+    if (d.center) L.push(centerOnly ? d.center : `센터에서 본 모습: ${d.center}`);
     if (T) L.push(d.meaning);
     ex(d.why_ex);
     sec("준비"); list(d.prepare); ex(d.prepare_ex);
@@ -7530,11 +7544,11 @@ function CutCards({ d, photos, setPhotos }) {
     </>
   );
 }
-function CenterNote({ d }) {
+function CenterNote({ d, noSub }) {
   if (!String(d.center || "").trim()) return null;
   return (
     <>
-      <Sub>센터에서 본 모습</Sub>
+      {!noSub && <Sub>센터에서 본 모습</Sub>}
       <div style={{ ...hs.card, background: PINK_SOFT }}><div style={{ minWidth: 0 }}><Ed p={["center"]} /></div></div>
     </>
   );
@@ -7559,8 +7573,8 @@ function Lib3Body({ r, T, n, call }) {
     return (
       <>
         {(T || d.center || d.why_ex) && (
-          <Sec n={n()} h="왜 연습할까요">
-            <CenterNote d={d} />
+          <Sec n={n()} h={!T && !d.why_ex && String(d.center || "").trim() ? "센터에서 본 모습" : "왜 연습할까요"}>{/* 센터 메모만 있으면 제목을 '센터에서 본 모습'으로 — 2026-12-09 원장 승인 */}
+            <CenterNote d={d} noSub={!T && !d.why_ex} />
             {T && <P><Ed p={["meaning"]} /></P>}
             <Ex p={["why_ex"]} call={call} T={T} />
           </Sec>
