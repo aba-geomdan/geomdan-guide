@@ -1321,7 +1321,7 @@ function safetyLinesFor(inp) {
   const fn = inp && inp.fn;
   const sit = String((inp && inp.situation) || "");
   // 직접 입력한 행동에 위험 체크: 행동 이름 없는 세 줄만 (2026-12 원장 결정)
-  if (id === "custom" && inp && inp.danger) return ["다칠 위험이 있으면 기다리지 않고 먼저 막아 주세요.", "찻길·계단·높은 곳에서는 아이 손이나 몸을 잡아 안전한 곳으로 먼저 옮기고, 그 밖의 곳에서는 막는 데 필요한 만큼만 짧게 손을 대고, 오래 붙잡거나 누르지 않습니다.", "막아야 했던 일은 아래 기록 칸의 ‘그 뒤에 있었던 일’에 ‘막음’이라고 적어 주시고, 평소보다 세졌거나 다친 곳이 생긴 날은 그날 센터에 알려 주세요. 막다가 엄마가 다칠 것 같거나 혼자 막기 어려우면 한 걸음 물러나, 가족을 부르거나 112·119에 도움을 청해 주세요."];
+  if (id === "custom" && inp && inp.danger) return ["다칠 위험이 있으면 기다리지 않고 먼저 막아 주세요.", "찻길·주차장·계단·높은 곳에서는 아이 손이나 몸을 잡아 안전한 곳으로 먼저 옮기고, 그 밖의 곳에서는 막는 데 필요한 만큼만 짧게 손을 대고, 오래 붙잡거나 누르지 않습니다.", "막아야 했던 일은 아래 기록 칸의 ‘그 뒤에 있었던 일’에 ‘막음’이라고 적어 주시고, 평소보다 세졌거나 다친 곳이 생긴 날은 그날 센터에 알려 주세요. 막다가 엄마가 다칠 것 같거나 혼자 막기 어려우면 한 걸음 물러나, 가족을 부르거나 112·119에 도움을 청해 주세요."];
   let L = toneAll(safetyRaw(inp));
   // 직접 입력·상황 글로 들어온 위험: 상황에 머리 박기가 없으면 그 줄은 뺀다
   if (behFullSafety(inp || {}) && id !== "selfinjury" && !/박/.test(sit)) L = L.filter((l) => !/머리를 박는/.test(l));
@@ -1344,6 +1344,8 @@ function safetyLinesFor(inp) {
   if (id === "selfinjury") L = L.map((l) => (l.startsWith("찻길·계단·높은 곳에서는 아이 손이나 몸을 잡아") ? "쿠션·손으로 막는 것과, 찻길·계단·높은 곳에서 아이를 안전한 곳으로 옮기는 것 말고는 아이 몸을 붙잡거나 누르지 않습니다. 막아야 했던 일은 아래 기록 칸의 ‘그 뒤에 있었던 일’에 ‘막음’이라고 적어 주시고(횟수만 적는 날에도 ‘막음’은 적어 주세요), 평소보다 세졌거나 다친 곳이 생긴 날은 그날(센터가 문을 닫은 시간이면 다음에 문을 여는 날) 센터에 알려 주세요." : l));
   L = L.map((l) => l.replace("그 밖에는 따라가 데려올 때 웃거나 이름을 크게 부르지 않고, 말을 걸거나 눈을 맞추지 않은 채 담담하게 데려오시면 됩니다.", "그 밖의 때에는 아이를 계속 지켜보며 따라가되, 웃거나 이름을 크게 부르지 않고 말을 걸지 않은 채 담담하게 데려오시면 됩니다."));
   L = L.map((l) => l.replace("그 밖의 곳에서는 붙잡거나 누르지 않습니다.", "그 밖의 곳에서는 막는 데 필요한 만큼만 짧게 손을 대고, 오래 붙잡거나 누르지 않습니다."));
+  L = L.map((l) => l.replace(/찻길·계단·높은 곳/g, "찻길·주차장·계단·높은 곳"));
+  if (L.length && (id === "selfinjury" || L.some((l) => /머리를 박/.test(l))) && !L.some((l) => /토하거나 축 처지/.test(l))) L = L.concat(["머리를 세게 박은 뒤 토하거나 축 처지면 센터보다 먼저 119에 신고해 주세요."]);
   return L;
 }
 function safetyRaw(inp) {
@@ -2007,7 +2009,7 @@ function playPolish(d, inp) {
     const sigs = [];
     const base = (out.scenes || []).slice();
     // 원래 놀이 순서에 이미 같은 활동이 있으면 장면은 더하지 않고 좋은 신호만 더한다 (예: 기차 '○○ 차례', 악기 '따라 치기')
-    const already = (lab) => base.some((sc) => (lab === "차례 주고받기" && /차례/.test(String(sc.label || "") + String(sc.parent || ""))) || (lab === "따라 하기" && /따라 (하|치|불|부르)/.test(String(sc.label || "") + String(sc.parent || ""))));
+    const already = (lab) => base.some((sc) => (lab === "차례 주고받기" && /차례/.test(String(sc.label || "") + String(sc.parent || "")) && !/차례 바꾸기/.test(String(sc.label || ""))) || (lab === "따라 하기" && /따라 (하|치|불|부르)/.test(String(sc.label || "") + String(sc.parent || ""))));
     (out.goals || []).forEach((g) => {
       const gp = pick(g && g.label);
       if (!gp) return;
@@ -2244,6 +2246,47 @@ function playFix6(out, inp) {
 }
 
 // 전체 조합 통째 검토(2026-12-08 밤) 반영 — 놀이 루틴
+// 한 장 통째로 읽기(2026-12-09) 반영 — 놀이 루틴
+function deepMap(v, f) { if (typeof v === "string") return f(v); if (Array.isArray(v)) return v.map((x) => deepMap(x, f)); if (v && typeof v === "object") { const o = {}; for (const k of Object.keys(v)) o[k] = deepMap(v[k], f); return o; } return v; }
+function playFix8(o, inp) {
+  if (!o || typeof o !== "object") return o;
+  const toys = (inp && inp.toys) || [];
+  let d = deepMap(o, (s) => s
+    .replace(/"엄마가 넘길게~ 이번엔 (.+?) 차례~" 한 장씩 번갈아 넘깁니다\. 엄마가 넘기는 장에서는 바로 넘기지 말고 책장 끝을 잡은 채 3~5초 기다렸다가, 아이가 알리면 넘겨 주세요\(‘집에서 이어 가기’와 같습니다\)\. 아이 차례에는 아이가 직접 넘기게 합니다\./, (m, c) => `한 장씩 번갈아 넘깁니다. "이번엔 엄마 차례~" 할 때는 책장 끝을 잡은 채 3~5초 기다렸다가, 아이가 알리면 넘겨 주세요(‘집에서 이어 가기’와 같습니다). "이번엔 ${c} 차례~" 할 때는 아이가 직접 넘기게 합니다.`)
+    .replace(/아이가 쳐다보거나 알리면 ‘(집에서|평소에) 이어 가기’대로 다시 이어 가 주세요\./, "아이가 쳐다보면 그때부터 ‘$1 이어 가기’대로 해 주세요.")
+    .replace(/3~5초 기다려 주세요\. 그러면 주고받는 틈이 생깁니다\. 그다음은 ‘(집에서|평소에) 이어 가기’에 적힌 그대로 (하시면|넘겨 주시면) 됩니다\./, "‘$1 이어 가기’대로 해 주세요. 그러면 주고받는 틈이 생깁니다.")
+    .replace(/그 말에 낱말 하나를 더 붙여 다시 들려주세요(\(예: [^)]*\))\./, "놀이를 이어 주면서 그 말에 낱말 하나를 더 붙여 들려주세요$1. 아이가 따라 하지 않아도 그대로 이어 주시면 됩니다.")
+    .replace(/그 말을 조금 늘려 다시 들려주세요(\(예: [^)]*\))\./, "책장을 넘겨 주면서 그 말을 조금 늘려 들려주세요$1. 아이가 따라 하지 않아도 그대로 넘겨 주시면 됩니다.")
+    .replace(/^아이가 한 말에 낱말 하나를 더 붙여 다시 들려주세요\.$/, "놀이를 이어 주면서 아이가 한 말에 낱말 하나를 더 붙여 들려주세요. 아이가 따라 하지 않아도 그대로 이어 주시면 됩니다.")
+    .replace("처음 한 개만 이렇게 건네고", "처음 한 번만 이렇게 건네고")
+    .replace(/손뼉으로 잡/g, "두 손바닥으로 짝 잡")
+    .replace("노래를 멈췄을 때 아이가 ‘집에서 이어 가기’의 기준대로 알리면 다시 쳐 주고, 그렇지 않으면 거기에 적힌 말을 들려준 뒤 쳐 주세요.", "노래를 멈췄을 때는 ‘집에서 이어 가기’대로 다시 쳐 주세요.").replace("풍선을 칠 때마다 \"퐁퐁\" 하고 불러 주고, 노래를 멈췄을 때는 ‘집에서 이어 가기’대로 다시 쳐 주세요.", "풍선을 칠 때마다 \"퐁퐁\" 하고 불러 주다가 잠깐 멈추고 3~5초 기다려 주세요. 아이가 아래 ‘집에서 이어 가기’에 적힌 말로 알리면 바로 다시 쳐 주시고, 알리지 않거나 그보다 짧게 알리면 엄마가 말해 준 뒤 다시 쳐 주시면 됩니다.")
+    .replace("하며 놀잇감을 내밀어 주세요. 건네는 것은 ‘집에서 이어 가기’대로 하시면 됩니다.", "하며 놀잇감을 아이 앞에 보여 주시고, 건네는 것은 ‘집에서 이어 가기’대로 하시면 됩니다.")
+    .replace("(예: ‘주사’ → ‘인형 주사’)", "(예: ‘주사’ → ‘주사 줘’)")
+    .replace("숨쉬기 힘들어하면 바로 119에 신고해 주세요.", "숨쉬기 힘들어하면 바로 119에 신고하고, 전화로 알려 주는 응급처치를 따라 해 주세요.")
+    .replace("놀이 전에 놀잇감 하나를 조금 떨어진 곳에 미리 놓아 두고, 놀이 중에 그쪽을", "놀이 중에 미리 놓아 둔 놀잇감 쪽을")
+    .replace(/카운트다운: "(.+?~) ((?:[가-힣]+·)+[가-힣]+)!" 하고 끝을 미리 알려 주세요\./, (m, say, seq) => `카운트다운: "${say}" 하고 끝을 미리 알린 뒤, 한 번 할 때마다 숫자를 하나씩 줄여 ${seq.split("·").map((x, i, A) => `"${x}${i === A.length - 1 ? "!" : ""}"`).join(" → ")} 하고 세어 주세요.`)
+    .replace(/^“(.+?~) ((?:[가-힣]+, )+[가-힣]+)!” 하고 끝을 미리 알려 주세요\./, (m, say, seq) => `카운트다운: "${say}" 하고 끝을 미리 알린 뒤, 한 번 할 때마다 숫자를 하나씩 줄여 ${seq.split(", ").map((x, i, A) => `"${x}${i === A.length - 1 ? "!" : ""}"`).join(" → ")} 하고 세어 주세요.`)
+    .replace("엄마와 함께 걸어가서(또는 기어가서) 엄마가 집어 오세요.", "아이와 함께 걸어가서(또는 기어가서) 놀잇감은 엄마가 집어 오세요.")
+    .replace("엄마와 함께 걸어가서(또는 기어가서) 가져온 뒤", "아이와 함께 걸어가서(또는 기어가서) 가져온 뒤")
+  );
+  if (Array.isArray(d.songs) && d.songs[0] === "아는 노래 가락에 낱말만 바꿔 넣어 부르시면 됩니다." && d.songs.slice(1).some((x) => typeof x === "string" && /^"/.test(x))) d.songs = ["아는 노래 가락에 낱말만 바꿔 넣어 부르시면 됩니다. 노래 이름은 무엇을 부를지 알기 쉽게 붙인 것이니, 모르는 노래는 아는 가락에 붙여 부르시면 됩니다.", ...d.songs.slice(1)];
+  const canHand = Array.isArray(o.home_tips) && typeof o.home_tips[0] === "string" && /건네/.test(o.home_tips[0]);
+  if (canHand && Array.isArray(d.variations)) d.variations = d.variations.map((v) => (v && typeof v.detail === "string" ? { ...v, detail: v.detail.replace(/아이가 손을 뻗으면 3~5초 기다려 주세요\. [^]*?말해 준 뒤 건네주세요\. 건넨 뒤에는/, "아이가 손을 뻗으면 ‘집에서 이어 가기’대로 건네주세요. 건넨 뒤에는") } : v));
+  if (Array.isArray(d.scenes) && Array.isArray(d.setup) && d.scenes.some((sc) => sc && typeof sc.parent === "string" && sc.parent.includes("미리 놓아 둔 놀잇감 쪽을"))) d.setup = d.setup.concat(["‘함께 보기’ 연습에 쓸 놀잇감 하나는 놀이 전에 조금 떨어진 곳에 미리 놓아 두세요."]);
+  if (Array.isArray(d.home_tips)) d.home_tips = d.home_tips.map((s, i) => (i > 0 && typeof s === "string" ? s.replace(/^아이가 [^]+?로 알리면 ‘우와!’ 하고 반겨 주며/, "이렇게 알렸을 때 ‘우와!’ 하고 반겨 주며") : s));
+  if (typeof d.watch === "string") d.watch = d.watch.replace("그것도 좋은 신호입니다", "좋은 신호입니다").replace("역시 좋은 신호입니다", "그것도 좋습니다");
+  if (Array.isArray(d.scenes)) d.scenes = d.scenes.map((sc) => {
+    if (!sc || typeof sc !== "object") return sc;
+    let s = { ...sc };
+    if (s.label === "주고받기 경주") s.label = "번갈아 굴리기";
+    if (toys.includes("풍선") && typeof s.parent === "string") s.parent = s.parent.replace(/ 번갈아 치거나 던집니다\.$/, " 하며 풍선을 서로 굴리거나 살짝 던져 주고받습니다.");
+    if (typeof s.parent === "string") s.parent = s.parent.replace(/(^|[^래] )‘(집에서|평소에) 이어 가기’/g, "$1아래 ‘$2 이어 가기’").replace(/^‘(집에서|평소에) 이어 가기’/, "아래 ‘$1 이어 가기’").replace(/\(‘(집에서|평소에) 이어 가기’/g, "(아래 ‘$1 이어 가기’");
+    return s;
+  });
+  if (Array.isArray(d.variations)) d.variations = d.variations.map((v) => (v && typeof v.detail === "string" ? { ...v, detail: v.detail.replace(/(^|[^래] )‘(집에서|평소에) 이어 가기’/g, "$1아래 ‘$2 이어 가기’").replace(/\(‘(집에서|평소에) 이어 가기’/g, "(아래 ‘$1 이어 가기’") } : v));
+  return d;
+}
 function playFix7(out, inp) {
   const toys = (inp && inp.toys) || [];
   const main = toys[0] || "";
@@ -2301,12 +2344,12 @@ function playFix7(out, inp) {
   if (custom && Array.isArray(o.scenes)) o.scenes = o.scenes.map((s) => (s && typeof s === "object" ? Object.fromEntries(Object.entries(s).map(([k, e]) => [k, typeof e === "string" ? e.replace(/^마무리$/, "넣고 꺼내기").replace(/^장면 (\d+): 마무리$/, "장면 $1: 넣고 꺼내기") : e])) : s));
   // 직접 입력한 놀잇감: 입에 넣는 아이 안전 줄이 없으면 넣는다
   if (custom && /\s/.test(main) && Array.isArray(o.setup) && !o.setup.some((l) => typeof l === "string" && l.includes("한 낱말로 셉니다"))) o.setup = o.setup.concat([`‘${main}’${jong(main) ? "은" : "는"} 이 자료에서 한 낱말로 셉니다. 아이가 더 짧은 이름으로 부르면 그 말로 들려주셔도 됩니다.`]);
-  if (custom && Array.isArray(o.setup) && !o.setup.some((l) => typeof l === "string" && l.includes("입에 넣는 아이"))) o.setup = o.setup.concat(["물건을 입에 넣는 아이라면 입에 쏙 들어갈 만큼 작은 것은 빼고 놀아 주시고, 깨지거나 부품이 빠진 놀잇감은 바로 치워 주세요. 작은 부품을 삼킨 것 같으면 기다리지 말고 바로 병원에 가 주세요."]);
-  if (custom && Array.isArray(o.setup)) o.setup = o.setup.map((l) => (typeof l === "string" && l.includes("입에 넣는 아이") && !l.includes("삼킨 것 같으면") ? l.replace(/\s*$/, "") + " 깨지거나 부품이 빠진 놀잇감은 바로 치워 주시고, 작은 부품을 삼킨 것 같으면 기다리지 말고 바로 병원에 가 주세요." : l));
+  if (toys.some((t) => !known.includes(t)) && Array.isArray(o.setup) && !o.setup.some((l) => typeof l === "string" && l.includes("입에 넣는 아이"))) o.setup = o.setup.concat(["물건을 입에 넣는 아이라면 입에 쏙 들어갈 만큼 작은 것은 빼고 놀아 주시고, 깨지거나 부품이 빠진 놀잇감은 바로 치워 주세요. 작은 부품을 삼킨 것 같으면 기다리지 말고 바로 병원에 가 주세요."]);
+  if (toys.some((t) => !known.includes(t)) && Array.isArray(o.setup)) o.setup = o.setup.map((l) => (typeof l === "string" && l.includes("입에 넣는 아이") && !l.includes("삼킨 것 같으면") ? l.replace(/\s*$/, "") + " 깨지거나 부품이 빠진 놀잇감은 바로 치워 주시고, 작은 부품을 삼킨 것 같으면 기다리지 말고 바로 병원에 가 주세요." : l));
   if (toys.some((t) => !known.includes(t) && /물/.test(t)) && Array.isArray(o.setup) && !o.setup.some((l) => typeof l === "string" && l.includes("물가에서"))) o.setup = o.setup.concat(["욕조나 물가에서 놀 때는 물이 얕아도 아이 곁을 떠나지 마세요."]);
   // 그네: 미끄럼틀 위에서는 말 알아듣기 연습을 하지 않는다
   if (main === "그네/미끄럼틀" && Array.isArray(o.scenes)) o.scenes = o.scenes.map((s) => (s && typeof s === "object" && typeof s.parent === "string" && s.parent.startsWith("그네를 밀기 전에 ") && !s.parent.includes("미끄럼틀 위에서는") ? { ...s, parent: s.parent + " 이 연습은 그네에서만 하고, 미끄럼틀 위에서 일어서 있으면 기다리지 말고 바로 앉혀 주세요." } : s));
-  return o;
+  return playFix8(o, inp);
 }
 
 function splitSteps(practice) {
@@ -3689,7 +3732,45 @@ function lib3Fix(d, inp) {
   }
   return o;
 }
-function buildLib3(inp, ex) { return lib3Fix(buildLib3Raw(inp, ex), inp); }
+function buildLib3(inp, ex) { return lib3Final(lib3Fix(buildLib3Raw(inp, ex), inp), inp); }
+// 한 장 통째로 읽기(2026-12-09) 반영 — 생활 기술·행동 대처
+function lib3Final(d, inp) {
+  if (!d || typeof d !== "object" || !inp) return d;
+  if (inp.branch === "skill") {
+    d = deepMap(d, (s) => s
+      .replace("셋째변기에서 성공하면 준비해 둔 선물을 바로 주세요.", "셋째변기에서 성공하면 그 자리에서 바로 칭찬해 주시고, 준비해 둔 선물은 손을 씻은 뒤 바로 주세요(스티커는 그 자리에서 줘도 됩니다).")
+      .replace("변기에서 성공하면 준비해 둔 선물을 바로 주세요.", "변기에서 성공하면 그 자리에서 바로 칭찬해 주시고, 준비해 둔 선물은 손을 씻은 뒤 바로 주세요(스티커는 그 자리에서 줘도 됩니다).")
+      .replace("성공하면 준비해 둔 선물을 바로 줍니다.", "성공하면 그 자리에서 바로 칭찬하고, 준비해 둔 선물은 손을 씻은 뒤 바로 줍니다(스티커는 그 자리에서 줘도 됩니다).")
+      .replace(" 아이가 거부하지 않으면 손을 살짝 받쳐 함께 합니다.", "")
+      .replace("앞 동작은 엄마가 아이와 함께 해 주고, 마지막 한 동작만 아이에게 남겨 주세요.", "앞 동작은 엄마가 아이와 함께 해 주시는데, 아이가 거부하지 않으면 손을 살짝 받쳐 함께 하시면 됩니다. 마지막 한 동작만은 아이에게 남겨 주세요.")
+      .replace("오려 쓰는 순서 그림 빈칸에", "아래 ‘오려 쓰는 카드’의 순서 카드 빈칸에")
+      .replace("아이가 하면 바로 알아봐 주시면 됩니다. 그래도 하지 않으면 아주 작은 한 부분만 아이가 하게 하고, 나머지는 엄마가 말없이 마무리하시면 됩니다. 손을 잡아 억지로 시키지는 않습니다. 엄마가 마무리한 뒤에는 위 ‘안 하려고 할 때’와 같이 하시면 됩니다.", "아이가 하면 바로 알아봐 주시면 됩니다. 그래도 하지 않으면 위 ‘안 하려고 할 때’와 같이 하시면 됩니다.")
+      .replace(/^‘혼자 한 동작 수’ 칸에는/, "기록하는 법: 아래 ‘이번 주 기록’의 ‘혼자 한 동작 수’ 칸에는")
+    );
+    return d;
+  }
+  if (inp.branch !== "behavior") return d;
+  const id = behIdOf(inp);
+  d = deepMap(d, (s) => s
+    .replace("약속하고 기다리는 중이라도 이 단계에서는 알맞게 부르면 바로 가 주세요.", "약속하고 기다리는 중이라도 행동 없이 알맞게 부르면 바로 가 주세요(행동이 멈추자마자 부른 때는 아래 ‘행동이 나오면’대로 합니다).")
+    .replace(/^넷째이 단계에서는/, "넷째지금은").replace(/^이 단계에서는 (할 일|다음 활동)/, "지금은 $1")
+    .replace("‘이거 끝나면 같이 놀자’ 하고 약속한 뒤 부르지 않고 기다려 주었을 때", "‘이거 끝나면 같이 놀자’ 하고 약속한 뒤 행동 없이 기다려 주었을 때")
+    .replace(/(아이가 [^.]*?알맞게 부를 때 다가가시면 됩니다\.)$/, "$1 행동이 멈추자마자 부르면 바로 가지 말고, 잠깐 지난 뒤 다시 부를 때 다가가 주세요.")
+    .replace(/(잠깐 평소처럼 지낸 뒤 아이가 알맞게 부를 때 다가가시면 됩니다\.)$/, "$1 행동이 멈추자마자 부르면 바로 가지 말고, 잠깐 지난 뒤 다시 부를 때 다가가 주세요.")
+    .replace(/때리기·머리 박기처럼 다칠 수 있는 행동으로 번지면 (말없이 )?먼저 막은 뒤 그날 바로 센터에 알려 주세요\./, "때리기·머리 박기처럼 다칠 수 있는 행동으로 번지면 $1쿠션이나 수건으로 먼저 막아 주세요(아이 몸을 오래 붙잡거나 누르지 않습니다). 막은 일은 아래 기록 칸의 ‘그 뒤에 있었던 일’에 ‘막음’이라고 적고, 다칠 수 있는 행동이 처음 나온 날이나 평소보다 세졌거나 다친 날에는 그날 센터에 알려 주세요. 머리를 세게 박은 뒤 토하거나 축 처지면 센터보다 먼저 병원에 가거나 119에 신고해 주세요.")
+    .replace(/다칠 위험이 있을 때는 (할 일|다음 활동)을 잠시 멈추고 먼저 막는 것이 우선입니다\./, "다칠 위험이 있을 때는 먼저 막는 것이 우선입니다.")
+    .replace("가지까지만 엄마와 함께 하고 마칩니다. 마치지 못한 날은 기록에 적어 주시면", "가지까지만 엄마가 해 보이며 함께 하고(손을 잡아 시키지 않습니다) 마칩니다. 이렇게 줄여서 마친 날은 기록 칸의 ‘그 뒤에 있었던 일’에 ‘못 마침’이라고 적어 주시면")
+    .replace("약속한 것을 마치기 전이라도 아이가 ‘쉬고 싶어요’로 알리면", "약속한 것을 마치기 전이라도 아이가 행동 없이 ‘쉬고 싶어요’로 알리면")
+    .replace("‘먼저–다음’ 카드로 다음 활동을 미리 보여 주세요.", "‘먼저–다음’ 카드의 ‘먼저’ 칸에는 이제 넘어갈 활동을, ‘다음’ 칸에는 그것을 마친 뒤 할 좋아하는 일을 넣어 미리 보여 주세요.")
+    .replace("‘카드를 쓰지 않을 때’", "‘아이가 카드를 쓰지 않을 때’").replace(/^카드를 쓰지 않을 때$/, "아이가 카드를 쓰지 않을 때")
+    .replace("찻길·계단·높은 곳", "찻길·주차장·계단·높은 곳")
+  );
+  if (id === "selfinjury") d = deepMap(d, (s) => s.replace("머리 박기처럼 스스로를 다치게 하거나 사람을 세게 때릴 때는", "스스로를 다치게 할 때는"));
+  if (Array.isArray(d.teach)) d.teach = d.teach.filter((x) => x !== "늘리는 양과 때는 센터와 함께 정합니다.");
+  if (Array.isArray(d.when)) d.when = d.when.map((x) => (typeof x === "string" && x.includes("가지까지만 엄마가 해 보이며") && x.includes("마치면 쉬게") ? x : x));
+  if (Array.isArray(d.troubles)) d.troubles = d.troubles.map((t) => (t && t.when === "알맞게 부르지 않을 때" && t.do === "행동이 없는 편한 때에 ‘엄마’ 부르기를 다시 연습해 주세요. 행동하는 중에는 시키지 않습니다." ? { ...t, do: "카드를 보여 주며 알려 줘도 부르지 않으면 엄마가 ‘엄마’ 하고 말해 주고, 아이가 비슷하게라도 따라 하면 바로 다가가 주세요. 행동하는 중이나 행동이 멈춘 직후에는 시키지 않고, 행동이 없는 편한 때에 ‘엄마’ 부르기를 다시 연습해 주세요." } : t));
+  return d;
+}
 function buildLib3Raw(inp, ex) {
   const e = ex || {};
   const s = (v) => (typeof v === "string" ? v.trim() : "");
@@ -7234,6 +7315,13 @@ function PhotoSlot({ pk, h, photos, setPhotos }) {
     </div>
   );
 }
+function cutCaption(cards) {
+  const name = (c) => (typeof c === "string" ? c : c && (c.label || c.text || c.name)) || "";
+  const hasSeq = cards.some((c) => name(c).startsWith("순서 그림"));
+  const hasFN = cards.some((c) => name(c) === "먼저–다음");
+  const fill = [hasSeq ? "순서 카드 빈칸에는 그 일을 하는 아이 사진이나 그림을" : "", hasFN ? "‘먼저–다음’ 카드 빈칸에는 먼저 할 일과 다음에 할 일의 사진이나 그림을" : ""].filter(Boolean).join(", ");
+  return "점선을 따라 오려서 위 안내대로 두세요. 따로 적힌 곳이 없는 카드는 " + (hasSeq ? "아이 눈에 잘 띄는 곳에 붙여 두시면 됩니다." : "아이 손 닿는 곳에 두시면 됩니다.") + (fill ? " " + fill + " 붙여 주세요." : "") + (cards.some((c) => !name(c).startsWith("순서 그림") && name(c) !== "먼저–다음") ? " 그림이 그려진 카드는 그 그림 대신 카드 뜻에 맞는 사진이나 그림을 붙여도 됩니다." : "");
+}
 function CutCards({ d, photos, setPhotos }) {
   const box = { position: "relative", border: "2px dashed #bbb", borderRadius: 12, minHeight: 120, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 18, gap: 4, padding: 8, textAlign: "center", boxSizing: "border-box", breakInside: "avoid", pageBreakInside: "avoid" };
   const items = (d.cards || []).map((c, i) => {
@@ -7256,7 +7344,7 @@ function CutCards({ d, photos, setPhotos }) {
   return (
     <>
       {items.length > 0 && <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>{items}</div>}
-      {items.length > 0 && <div style={{ fontSize: 12, color: C.sub, marginTop: 6 }}>점선을 따라 오려서 손 닿는 곳에 붙여 두세요.{(d.cards || []).some((c) => c === "먼저–다음" || c.startsWith("순서 그림")) ? " 빈 칸에는 아이 사진이나 그림을 붙여 주세요. 글을 못 읽는 아이는 그림만 보고도 다음 순서를 알 수 있습니다." : " 아이가 좋아하는 그림으로 바꿔 써도 됩니다."}</div>}
+      {items.length > 0 && <div style={{ fontSize: 12, color: C.sub, marginTop: 6 }}>{cutCaption(d.cards || [])}</div>}
     </>
   );
 }
