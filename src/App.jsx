@@ -1317,6 +1317,12 @@ function troubleLabels(branch, fn) {
 
 // 길·차도로 뛰어가는 행동은 손을 잡는 것이 안전이므로 마지막 줄을 바꾼다
 function safetyLinesFor(inp) {
+  const L0 = safetyLinesFor0(inp);
+  // 원장 결정: 도망가기에서 '세졌거나 다친' 알림이 없으면 다친 날도 알리게
+  const L1 = behIdOf(inp) === "elope" && !L0.some((l) => /세졌거나 다친/.test(l)) ? L0.map((l) => (l === "뛰어나간 일이 있으면 그날(센터가 문을 닫은 시간이면 다음에 문을 여는 날) 센터에 알려 주세요." ? "뛰어나간 일이 있거나, 처음 보는 위험한 행동이 나왔거나, 다친 곳이 생긴 날은 그날(센터가 문을 닫은 시간이면 다음에 문을 여는 날) 센터에 알려 주세요." : l)) : L0;
+  return L1.map((l) => (typeof l === "string" ? l.replace(/평소보다 세졌거나 다친 곳이 생긴 날/g, "처음 보는 위험한 행동이 나왔거나 평소보다 세졌거나 다친 곳이 생긴 날") : l));
+}
+function safetyLinesFor0(inp) {
   const id = behIdOf(inp || {});
   const fn = inp && inp.fn;
   const sit = String((inp && inp.situation) || "");
@@ -3893,6 +3899,8 @@ function buildLib3(inp, ex) { const d = lib3Final2(lib3Final(lib3Fix(buildLib3Ra
 function skillPost1209(d, inp) {
   if (!d || typeof d !== "object") return d;
   const S = (x) => (Array.isArray(x) ? x : []);
+  // 원장 결정: 다칠 위험 칸 알림 문장을 행동·놀이 자료와 맞춤
+  d = deepMap(d, (x) => x.replace(/평소보다 세졌거나 다친 날에는/g, "처음 보는 위험한 행동이 나왔거나 평소보다 세졌거나 다친 곳이 생긴 날은"));
   // 배변: '다시 데려가는 분'을 비워도 '한 번 더 데려가기'는 빈칸으로 남긴다
   d.troubles = S(d.troubles).map((t) => {
     if (!t || typeof t.do !== "string") return t;
@@ -4202,6 +4210,15 @@ function behPost1209b(d, inp) {
       if (id === "aggression" && ROAD_RE.test(sit)) d = deepMap(d, (x) => x.replace("물린 곳의 살이 찢어지거나 피가 멈추지 않을 때,", "다쳐서 피가 멈추지 않거나 물린 곳의 살이 찢어졌을 때,"));
       d = deepMap(d, (x) => x.replace("다칠 수 있는 행동이 나오면 먼저 막아 주세요. 두 경우 모두 맨 위 안내대로 기록해 주세요.", "다칠 수 있는 행동이 나오면 먼저 막아 주세요. 막은 일만 맨 위 안내대로 ‘막음’으로 적고, 침을 피한 일은 평소처럼 적어 주세요."));
     }
+    // 원장 결정 (2026-12-10 밤)
+    d = deepMap(d, (x) => x.replace(/평소보다 세졌거나 다친 곳이 생긴 날/g, "처음 보는 위험한 행동이 나왔거나 평소보다 세졌거나 다친 곳이 생긴 날").replace(/(?<!나왔거나 )평소보다 세졌거나 다친 날에는/g, "처음 보는 위험한 행동이 나왔거나 평소보다 세졌거나 다친 곳이 생긴 날은"));
+    d.troubles = S(d.troubles).map((t) => (t && t.when === "행동이 평소보다 세졌을 때" ? { ...t, when: "처음 보는 위험한 행동이 나왔거나 평소보다 세졌을 때" } : t));
+    if (id === "elope" && !HIT_RE.test(sit)) d.troubles = S(d.troubles).map((t) => (t && typeof t.do === "string" && /세졌을 때$/.test(String(t.when || "")) ? { ...t, do: t.do.replace("기록을 기다리지 말고 맨 위 안내대로 센터에 알려 주세요", "기록을 기다리지 말고 그날(센터가 문을 닫은 시간이면 다음에 문을 여는 날) 센터에 알려 주세요") } : t));
+    if (id === "avoid" && fn === "attention") d = deepMap(d, (x) => x.replace("엄마가 하던 일을 이어 가시면 됩니다.", "엄마가 하던 집안일을 이어 가시면 됩니다."));
+    // 원장 결정: 다음 활동 + 회피 '먼저–다음' 카드의 '다음' 글자
+    if (id === "transition" && fn === "escape" && S(d.cards).includes("먼저–다음") && String(d.then || "") === "놀이") d.then = "쉬기·놀이";
+    if (id === "avoid" && fn === "attention") d = deepMap(d, (x) => x.replace("엄마가 하던 일을 차분히 이어 가시되", "엄마가 하던 집안일을 차분히 이어 가시되"));
+    if (id === "elope") d = deepMap(d, (x) => x.replace("더 자주, 더 세게 할 수 있습니다.", "더 자주, 더 멀리 뛰어나갈 수 있습니다."));
     // 원장 결정: 깨진 조각 치울 때 아이는 손을 잡고 데려감
     d = deepMap(d, (x) => x.replace("아이를 그 자리에서 떨어진 곳으로 옮긴 뒤 말없이 바로 치워 주세요.", "아이 손을 잡고 그 자리에서 떨어진 곳으로 데려간 뒤 말없이 바로 치워 주세요."));
   }
@@ -5003,6 +5020,28 @@ function toText3(r, view) {
       const jb = d.setup.filter((l) => typeof l === "string" && /^‘함께 보기’ 연습에 쓸/.test(l));
       if (jb.length) d.setup = d.setup.filter((l) => !jb.includes(l)).concat(jb);
     }
+    // 원장 결정 (2026-12-10 밤)
+    // 말 알아듣기: 한 번 더 말해도 하지 않을 때
+    map((s) => (/손짓 없이|잠깐 기다려 주세요/.test(s) && /한 번 더 말해 주세요\.$/.test(s) && !/그래도 하지 않으면 엄마가 손을 잡고/.test(s) ? s + " 그래도 하지 않으면 엄마가 손을 잡고 함께 해 준 뒤 놀이를 이어 가시면 됩니다." : s));
+    // 그림책 1단계 말 알아듣기 예시는 한 낱말
+    map((s) => s.replace("‘봐’, ‘멍멍이 짚어’", "‘봐’, ‘짚어’"));
+    // 3단계 '또 해 줘'는 두 낱말이 아님
+    map((s) => s.replace("(엄마가 놀이를 멈췄을 때에는 ‘또 해 줘’처럼 두 낱말)", main === "공" ? "(엄마가 놀이를 멈췄을 때에는 ‘또 굴려’처럼 두 낱말)" : "(엄마가 놀이를 멈췄을 때에는 ‘또 해’처럼 두 낱말)"));
+    // 의사놀이 짝짓기·세기: 같은 것이 없으니 세기만
+    if (main === "의사놀이") {
+      map((s) => s.replace("놀이 중에 같은 것끼리 모아 보거나, 하나씩 짚어 가며 ‘하나, 둘’ 함께 세어 주세요.", "놀이 중에 인형을 하나씩 짚어 가며 ‘하나, 둘’ 함께 세어 주세요."));
+      d.goals = S(d.goals).map((g) => (g && g.label === "짝짓기·세기" ? { ...g, detail: String(g.detail).replace("같은 것끼리 모으거나 ", "").replace("같은 것끼리 모으거나, ", "") } : g));
+    }
+    // 원장 결정: 그림책 말 알아듣기는 '함께 짚어 주기'
+    if (main === "그림책") map((s) => s.replace("그래도 하지 않으면 엄마가 손을 잡고 함께 해 준 뒤 놀이를 이어 가시면 됩니다.", lv >= 4 ? "그래도 하지 않으면 엄마가 아이 손을 잡고 말한 대로 함께 해 준 뒤 놀이를 이어 가시면 됩니다." : "그래도 하지 않으면 엄마가 아이 손을 잡고 그림을 함께 짚어 준 뒤 놀이를 이어 가시면 됩니다."));
+    // 원장 결정: 다칠 위험 칸 알림 문장을 행동 자료와 맞춤
+    map((s) => s.replace(/평소보다 세졌거나 다친 날에는/g, "처음 보는 위험한 행동이 나왔거나 평소보다 세졌거나 다친 곳이 생긴 날은"));
+    // 몸 놀이 3·4단계 좋은 신호: 말로 알리기
+    if (lv >= 3) map((s) => s.replace("몸 놀이를 더 하자고 엄마 손을 끌거나 다시 해 달라고 알리면", "몸 놀이를 더 하자고 말로 알리면").replace("그네나 미끄럼틀을 더 하자고 엄마 손을 끌거나 알리면", "그네나 미끄럼틀을 더 하자고 말로 알리면"));
+    // 그네: '한 번 더 말해 주세요.' 뒤에 미끄럼틀 문장이 이어지는 경우
+    map((s) => (/한 번 더 말해 주세요\. 미끄럼틀만 있으면/.test(s) && !/그래도 하지 않으면 엄마가 손을 잡고/.test(s) ? s.replace("한 번 더 말해 주세요. 미끄럼틀만 있으면", "한 번 더 말해 주세요. 그래도 하지 않으면 엄마가 손을 잡고 함께 해 준 뒤 놀이를 이어 가시면 됩니다. 미끄럼틀만 있으면") : s));
+    // 의사놀이 짝짓기·세기 좋은 신호에서도 '모으기' 빼기
+    if (main === "의사놀이") map((s) => s.replace("같은 것끼리 모으거나 엄마와 함께 수를 세면 좋은 신호입니다.", "엄마와 함께 ‘하나, 둘’ 수를 세면 좋은 신호입니다.").replace("같은 것끼리 모으거나 엄마가 셀 때 함께 손가락으로 짚으면 좋은 신호입니다.", "엄마가 셀 때 함께 손가락으로 짚으면 좋은 신호입니다.").replace("하준이가 같은 것끼리 모으거나 엄마와 함께 수를 세면", "하준이가 엄마와 함께 ‘하나, 둘’ 수를 세면").replace("하준이가 같은 것끼리 모으거나 엄마가 셀 때 함께 손가락으로 짚으면", "하준이가 엄마가 셀 때 함께 손가락으로 짚으면").replace(/(\{N\}|[가-힣]+(?:이가|가)) 같은 것끼리 모으거나 엄마와 함께 수를 세면/, "$1 엄마와 함께 ‘하나, 둘’ 수를 세면").replace(/(\{N\}|[가-힣]+(?:이가|가)) 같은 것끼리 모으거나 엄마가 셀 때/, "$1 엄마가 셀 때"));
     return d;
   }
   return { SWING_GOALS, introFor, TOILET, BRANCHES, BRANCH_LABEL, PLAY_GOALS, SKILL_GROUPS, BEHAVIORS, FNS, FN_LABEL, LEVEL3, LEVEL3_HINT, LEVEL3_LABEL, SAFETY_TITLE, SAFETY_LINES, EVIDENCE, EVIDENCE_NOTE, evidenceFor, NEXT_NOTE, troubleLabels, safetyLinesFor, INTRO, JARGON, momStrings, appCheck, cleanData, localPlay: (x, y) => playFix1209(playPolish(localPlay(x, y), x), x), localSkill, localBehavior, toText, jarToPlay, LIB, SKILL_ORDER, normalize3, checkOpts3, allowText3, check3, buildLib3 };
